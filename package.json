@@ -1,0 +1,39 @@
+{
+  "name": "fact-check-detective",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:dev": "tsc --noEmit && VITE_USE_EMULATORS=0 vite build --mode development",
+    "build:prod": "tsc --noEmit && VITE_USE_EMULATORS=0 vite build --mode production",
+    "preview": "vite preview",
+    "emulators": "firebase emulators:start --only auth,firestore,functions,hosting --project teaching-lab-wbmaker2-dev",
+    "seed:emulator": "node scripts/seed-emulator.mjs",
+    "functions:build": "npm --prefix functions run build",
+    "functions:typecheck": "npm --prefix functions run typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "deploy:dev": "npm run build:dev && firebase deploy --only hosting:factcheck,firestore,functions:factcheck --project teaching-lab-wbmaker2-dev",
+    "deploy:prod": "npm run build:prod && firebase deploy --only hosting:factcheck,firestore,functions:factcheck --project teaching-lab-wbmaker2"
+  },
+  "dependencies": {
+    "firebase": "^13.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.3.0",
+    "firebase-admin": "^14.5.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

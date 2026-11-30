@@ -1,0 +1,134 @@
+# 팩트체크 수사대
+
+가상의 신문 기사와 자료 더미를 뒤져, 기사에 심어진 오류를 찾아 근거를 붙여 판정하는 초등 미디어 리터러시 웹앱입니다.
+
+**dev 배포:** https://teaching-lab-factcheck-dev.web.app/
+
+- 대상: 초등 4~6학년
+- 수업: 40분, 사건 1개
+- 스택: React 19 + TypeScript + Vite, Firebase Auth·Firestore·Hosting·Functions v2, DeepSeek V4.1 Flash
+- 기준 문서: [`DESIGN.md`](./DESIGN.md)
+- 구현 계획: [`docs/IMPLEMENTATION-PLAN.md`](./docs/IMPLEMENTATION-PLAN.md)
+- 업데이트 내역: [`docs/UPDATELOG.md`](./docs/UPDATELOG.md)
+
+## 핵심 원칙
+
+- 정답은 AI가 아니라 교사가 승인한 답안 키에 있습니다.
+- AI 힌트는 정답 문장이나 오류 유형을 직접 말하지 않습니다.
+- 학생은 자료의 문장을 **그대로** 인용해야 합니다.
+- 모든 사건은 수업용 가상 사건이며, 실제 인물·단체·정치·종교·의료·폭력 소재를 쓰지 않습니다.
+- 학급 순위는 보여주지 않습니다. 학생은 개인 성장, 교사는 학급의 오류 유형 약점을 봅니다.
+
+## 티칭 랩과 같은 Firebase 프로젝트를 쓰는 방법
+
+같은 프로젝트를 사용하지만 기존 앱과 충돌하지 않도록 자원을 분리했습니다.
+
+| 자원 | 설정 |
+|---|---|
+| Firebase 프로젝트 | `teaching-lab-wbmaker2` / dev: `teaching-lab-wbmaker2-dev` |
+| Firestore | `factcheck` 전용 데이터베이스 |
+| Functions | `factcheck` 코드베이스, 함수 이름 `fcd*` |
+| Hosting | `teaching-lab-factcheck` / dev: `teaching-lab-factcheck-dev` |
+| Auth | 같은 프로젝트의 Google·익명 인증 |
+| 교사 허용 목록 | 기존 `teacherAllowlist` 재사용 + `fcTeacherAllowlist` 보조 |
+| AI 키 | 기존 `OPENCODE_API_KEY` Secret Manager 시크릿 |
+
+`firebase.json`의 Firestore 대상은 `factcheck` 데이터베이스만 가리킵니다. 따라서 `firebase deploy --only firestore`를 실행해도 티칭 랩의 기본 데이터베이스 규칙은 바뀌지 않습니다.
+
+### 최초 1회 설정 (dev)
+
+```bash
+firebase firestore:databases:create factcheck \
+  --location asia-northeast3 \
+  --project teaching-lab-wbmaker2-dev
+
+firebase hosting:sites:create teaching-lab-factcheck-dev \
+  --project teaching-lab-wbmaker2-dev
+```
+
+운영도 같은 방식으로 `teaching-lab-wbmaker2` 프로젝트에 만듭니다.
+
+### 배포 (요청이 있을 때만)
+
+```bash
+# dev
+npm run deploy:dev
+
+# 운영
+npm run deploy:prod
+```
+
+배포 전에 새 Hosting 도메인을 두 곳에 추가해야 합니다.
+
+1. Firebase Authentication → Settings → Authorized domains (Google 로그인)
+2. reCAPTCHA Enterprise 키의 허용 도메인 (App Check)
+
+App Check가 켜진 운영 환경에서 도메인이 없으면 Functions 호출이 거절됩니다.
+
+## 로컬 실행
+
+```bash
+npm install
+npm --prefix functions install
+cp functions/.secret.local.example functions/.secret.local
+```
+
+에뮬레이터를 실행합니다.
+
+```bash
+# Java 21 필요
+JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home \
+  firebase emulators:start --only auth,firestore,functions \
+  --project teaching-lab-wbmaker2-dev
+```
+
+다른 터미널에서 데모 데이터를 넣고 앱을 실행합니다.
+
+```bash
+node scripts/seed-emulator.mjs
+npm run dev
+```
+
+- 앱: http://localhost:5190
+- 에뮬레이터 UI: http://127.0.0.1:4000
+- 데모 학급 코드: `TEST01`
+- 데모 교사: `teacher@example.com` / `factcheck1234`
+- `.env.local`에 `VITE_USE_EMULATORS=1`이 있어야 에뮬레이터에 연결됩니다.
+- `build:dev`·`build:prod`·배포 스크립트는 `VITE_USE_EMULATORS=0`을 강제하므로, 실수로 에뮬레이터 빌드가 배포되지 않습니다. 그래도 `.env.local`은 커밋하지 마세요.
+- 로그인 화면의 `개발용 교사 로그인 (에뮬레이터)` 버튼은 dev + 에뮬레이터일 때만 보입니다.
+
+## 테스트
+
+```bash
+npm test
+npx tsc --noEmit
+npm --prefix functions run typecheck
+npm run build:dev
+```
+
+- 점수 계산, 인용문 정규화, 기본 사건 4개의 근거 검증 테스트가 포함되어 있습니다.
+- 에뮬레이터 수동 점검: 학생 입장 → 주장 표시 → 자료 인용 → 힌트 → 제출 → 보고서, 교사 로그인 → 사건 생성 → 공개 → 학생 기록.
+- Firestore 규칙 확인: 학생은 `fcCaseAnswers`를 읽을 수 없고, `fcCaseSessions` 쓰기는 Functions만 가능합니다.
+- 보존: 매일 03:00(KST)에 30일 지난 수사 기록과 90일 지난 AI 사용량을 자동 삭제합니다. 교사는 학생 기록 화면에서 개별 기록을 즉시 삭제할 수 있습니다.
+
+## 폴더 구조
+
+```
+src/                 React 앱
+  pages/             랜딩·입장·학생·교사 화면
+  components/        사건 파일 UI, 공통 UI
+  lib/               Firebase, Functions, 오류, 포맷
+shared/              클라이언트·서버 공용 계약, 채점, 기본 사건, 프롬프트
+functions/           Firebase Functions v2
+  src/case/          사건 시작·힌트·제출·생성·검수·공개
+  src/classroom/     입장·교사 로그인·학급 생성
+scripts/             에뮬레이터 시드
+docs/                구현 계획, 업데이트 내역
+```
+
+## 결정 사항
+
+- **4학년 포함:** 정식 모드. 자료 3개, 거짓 주장 2개, 쉬운 오류 유형 4가지.
+- **교사 자료 업로드:** MVP 이후 Phase 2. 파일럿으로 근거 검증을 안정화한 뒤 B 모드(교사 자료 → AI 기사)부터 연다.
+- **학급 순위:** 넣지 않는다. 개인 성장과 학급 오류 유형 약점을 보여준다.
+- **AI 폴백:** AI 키가 없거나 실패하면 기본 사건과 규칙 채점으로 끝까지 플레이할 수 있다.

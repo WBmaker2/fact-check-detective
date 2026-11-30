@@ -1,0 +1,19 @@
+{
+  "projects": {
+    "default": "teaching-lab-wbmaker2-dev",
+    "dev": "teaching-lab-wbmaker2-dev",
+    "prod": "teaching-lab-wbmaker2"
+  },
+  "targets": {
+    "teaching-lab-wbmaker2-dev": {
+      "hosting": {
+        "factcheck": ["teaching-lab-factcheck-dev"]
+      }
+    },
+    "teaching-lab-wbmaker2": {
+      "hosting": {
+        "factcheck": ["teaching-lab-factcheck"]
+      }
+    }
+  }
+}

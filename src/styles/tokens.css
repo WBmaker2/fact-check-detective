@@ -1,0 +1,58 @@
+:root {
+  /* 사건 파일 팔레트 */
+  --manila: #f2e3c6;
+  --manila-deep: #e6d3ae;
+  --paper: #fbf7ec;
+  --paper-2: #f3ecdc;
+  --paper-3: #e7dcc4;
+  --white: #fffdf8;
+  --ink: #23201b;
+  --ink-soft: #5e574c;
+  --ink-faint: #8a8172;
+  --teal: #2c7a7b;
+  --teal-deep: #1f5e5f;
+  --teal-wash: #e2f0ed;
+  --stamp: #c94c4c;
+  --stamp-deep: #a83a3a;
+  --stamp-wash: #fae7e3;
+  --sun: #f6d365;
+  --sun-wash: #fcf3cf;
+  --navy: #243b53;
+  --success: #2f8f5b;
+  --success-wash: #e5f4ec;
+  --danger: #b83a3a;
+  --line: #d8cbb4;
+  --line-strong: #bfae8e;
+
+  /* 그림자·모서리 */
+  --shadow-sm: 2px 2px 0 rgba(35, 32, 27, 0.1);
+  --shadow: 4px 4px 0 rgba(35, 32, 27, 0.13);
+  --shadow-lg: 8px 8px 0 rgba(35, 32, 27, 0.1);
+  --radius-sm: 10px;
+  --radius: 18px;
+  --radius-lg: 26px;
+
+  /* 글꼴 */
+  --font-display: 'Jua', 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-body: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo',
+    'Malgun Gothic', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* 간격 */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --s-9: 96px;
+
+  --header-h: 70px;
+  --student-width: 1240px;
+  --teacher-width: 1280px;
+  --landing-width: 1140px;
+
+  color-scheme: light;
+}

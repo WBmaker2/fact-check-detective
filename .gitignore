@@ -1,0 +1,11 @@
+node_modules
+dist
+.firebase
+*.log
+.env.local
+.env.*.local
+functions/lib
+functions/node_modules
+functions/.secret.local
+.DS_Store
+test-results

@@ -1,0 +1,72 @@
+import { httpsCallable } from 'firebase/functions';
+import { ensureAppCheckToken, functions } from './firebase';
+import { toAppError } from './errors';
+import type {
+  CaseCloneRequest,
+  CaseCloneResponse,
+  DeleteSessionRequest,
+  DeleteSessionResponse,
+  CaseGenerateRequest,
+  CaseGenerateResponse,
+  CaseHintRequest,
+  CaseHintResponse,
+  CasePublishRequest,
+  CasePublishResponse,
+  CaseQualityRequest,
+  CaseQualityResponse,
+  CaseReviewGetRequest,
+  CaseReviewGetResponse,
+  CaseSaveFlagsRequest,
+  CaseSaveFlagsResponse,
+  CaseStartRequest,
+  CaseStartResponse,
+  CaseSubmitRequest,
+  CaseSubmitResponse,
+  ClassroomCreateRequest,
+  ClassroomCreateResponse,
+  JoinClassRequest,
+  JoinClassResponse,
+  TeacherSignInResponse,
+  UsageSummaryResponse,
+} from '../../shared/contracts/case';
+
+async function call<Request, Response>(name: string, data: Request, timeout: number): Promise<Response> {
+  await ensureAppCheckToken();
+  try {
+    const fn = httpsCallable<Request, Response>(functions, name, { timeout });
+    const result = await fn(data);
+    return result.data;
+  } catch (error) {
+    throw toAppError(error);
+  }
+}
+
+export const api = {
+  joinClass: (data: JoinClassRequest) => call<JoinClassRequest, JoinClassResponse>('fcdJoinClass', data, 20_000),
+  teacherSignIn: () =>
+    call<Record<string, never>, TeacherSignInResponse>('fcdTeacherSignIn', {}, 20_000),
+  classroomCreate: (data: ClassroomCreateRequest) =>
+    call<ClassroomCreateRequest, ClassroomCreateResponse>('fcdClassroomCreate', data, 30_000),
+  caseStart: (data: CaseStartRequest) =>
+    call<CaseStartRequest, CaseStartResponse>('fcdCaseStart', data, 30_000),
+  caseSaveFlags: (data: CaseSaveFlagsRequest) =>
+    call<CaseSaveFlagsRequest, CaseSaveFlagsResponse>('fcdCaseSaveFlags', data, 20_000),
+  caseHint: (data: CaseHintRequest) =>
+    call<CaseHintRequest, CaseHintResponse>('fcdCaseHint', data, 20_000),
+  caseSubmit: (data: CaseSubmitRequest) =>
+    call<CaseSubmitRequest, CaseSubmitResponse>('fcdCaseSubmit', data, 100_000),
+  caseGenerate: (data: CaseGenerateRequest) =>
+    call<CaseGenerateRequest, CaseGenerateResponse>('fcdCaseGenerate', data, 130_000),
+  caseQuality: (data: CaseQualityRequest) =>
+    call<CaseQualityRequest, CaseQualityResponse>('fcdCaseQuality', data, 100_000),
+  caseReviewGet: (data: CaseReviewGetRequest) =>
+    call<CaseReviewGetRequest, CaseReviewGetResponse>('fcdCaseReviewGet', data, 20_000),
+  casePublish: (data: CasePublishRequest) =>
+    call<CasePublishRequest, CasePublishResponse>('fcdCasePublish', data, 20_000),
+  caseClone: (data: CaseCloneRequest) =>
+    call<CaseCloneRequest, CaseCloneResponse>('fcdCaseClone', data, 30_000),
+  deleteSession: (data: DeleteSessionRequest) =>
+    call<DeleteSessionRequest, DeleteSessionResponse>('fcdDeleteSession', data, 20_000),
+  usageSummary: () =>
+    call<Record<string, never>, UsageSummaryResponse>('fcdUsageSummary', {}, 20_000),
+};
