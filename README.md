@@ -2,6 +2,7 @@
 
 가상의 신문 기사와 자료 더미를 뒤져, 기사에 심어진 오류를 찾아 근거를 붙여 판정하는 초등 미디어 리터러시 웹앱입니다.
 
+**운영 배포:** https://teaching-lab-factcheck.web.app/
 **dev 배포:** https://teaching-lab-factcheck-dev.web.app/
 
 - 대상: 초등 4~6학년

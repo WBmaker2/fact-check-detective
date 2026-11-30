@@ -1633,8 +1633,9 @@ fact-check-detective/
 - 학생: 학급 입장, 사건 목록, 수사 데스크, 중간 저장, 3단계 힌트, 제출, 보고서, 보관함.
 - 교사: Google 로그인, 학급 생성, 기본 사건 4개 자동 배정, AI 사건 생성, 품질 검수, 공개·보관, 대시보드, 학생 기록, AI 사용량.
 - 운영: `factcheck` 전용 Firestore 규칙·인덱스, `fcd*` Functions, 별도 Hosting 사이트, 에뮬레이터 시드, 업데이트 내역 모달.
-- dev 배포 완료: https://teaching-lab-factcheck-dev.web.app/ (factcheck DB·Hosting·Functions 코드베이스, Auth·reCAPTCHA 도메인 등록)
-- 남은 일: 운영 데이터베이스·호스팅 사이트 생성 및 운영 배포, 학급 파일럿, 교사 자료 업로드 B 모드, 답안 키 수정 에디터.
+- dev 배포 완료: https://teaching-lab-factcheck-dev.web.app/
+- 운영 배포 완료: https://teaching-lab-factcheck.web.app/ (factcheck DB·Hosting·Functions 코드베이스, Auth·reCAPTCHA 도메인 등록)
+- 남은 일: 학급 파일럿, 교사 자료 업로드 B 모드, 답안 키 수정 에디터.
 
 ---
 
