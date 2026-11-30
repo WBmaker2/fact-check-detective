@@ -1,3 +1,13 @@
+## 2026-12-01
+
+- HWP/HWPX 업로드, 파일 나누기·자료 라이브러리, 관리자 운영 화면, 주간 리포트·P3 알림, 파일 업로드 E2E를 dev와 운영에 배포했습니다.
+- 배포 전 단위 테스트 50개, TypeScript 검사, Functions typecheck, 빌드, 파일 업로드 E2E 5개를 확인했습니다. dev와 운영 모두 Firestore 규칙·Functions·Hosting 배포가 성공했습니다.
+- dev 배포 페이지에서 HWPX·HWP 파일 추출, 미리보기, 2,000자 절단 경고를 실제 브라우저로 확인했습니다.
+- 운영 배포 페이지에서 새 업데이트 내역이 보이는 것을 확인했습니다.
+  - dev: https://teaching-lab-factcheck-dev.web.app/
+  - 운영: https://teaching-lab-factcheck.web.app/
+- 실제 P1 알림 발화·이메일 수신 테스트, 4학년 학급 파일럿, 백업 복구 리허설은 운영 담당자·교사가 실제 환경에서 진행해야 합니다.
+
 ## 2026-11-30
 
 - 팩트체크 수사대 설계문서를 프로젝트에 추가했습니다.

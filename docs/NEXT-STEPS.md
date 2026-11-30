@@ -387,4 +387,7 @@ Cloud Monitoring P1 정책이 실제 장애 상황에서 알림을 보내는지 
 - `npm --prefix functions run typecheck`: 통과
 - `npm run build:dev`: 통과 (HWP 동적 청크 약 449KB, 초기 번들에 미포함)
 - `npm run test:e2e`: 5개 통과 (파일 업로드, 파일 나누기, 관리자 운영 화면, 일반 교사 접근 차단, 에뮬레이터 시드 / 에뮬레이터·Vite·브라우저 프로세스 정리 확인)
-- 실제 운영 배포는 하지 않았습니다. HWP/HWPX·관리자 화면·주간 함수·Firestore 규칙 변경은 dev에서 먼저 확인한 뒤 운영에 반영해야 합니다.
+- 2026-12-01 dev·운영 배포를 완료했습니다. 배포 페이지에서 업데이트 내역과 HWPX·HWP 추출(dev)을 실제 브라우저로 확인했습니다.
+  - dev: https://teaching-lab-factcheck-dev.web.app/
+  - 운영: https://teaching-lab-factcheck.web.app/
+- P1 알림 실제 발화·이메일 수신 테스트, 4학년 학급 파일럿, 백업 복구 리허설은 여전히 운영 담당자·교사가 실제 환경에서 진행해야 합니다.
