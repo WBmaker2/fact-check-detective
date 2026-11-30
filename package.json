@@ -19,11 +19,19 @@
     "functions:typecheck": "npm --prefix functions run typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
-    "deploy:dev": "npm run build:dev && firebase deploy --only hosting:factcheck,firestore,functions:factcheck --project teaching-lab-wbmaker2-dev",
-    "deploy:prod": "npm run build:prod && firebase deploy --only hosting:factcheck,firestore,functions:factcheck --project teaching-lab-wbmaker2"
+    "test:e2e": "node scripts/e2e-run.mjs",
+    "test:e2e:ui": "playwright test --ui",
+    "emulators:e2e": "node scripts/emulators-e2e.mjs",
+    "dev:e2e": "vite --mode e2e",
+    "verify": "npm test && npx tsc --noEmit && npm --prefix functions run typecheck && npm run build:dev",
+    "verify:release": "npm run verify && npm run test:e2e",
+    "verify:release:prod": "npm test && npx tsc --noEmit && npm --prefix functions run typecheck && npm run build:prod && npm run test:e2e",
+    "deploy:dev": "npm run verify:release && firebase deploy --only hosting:factcheck,firestore,functions:factcheck --project teaching-lab-wbmaker2-dev",
+    "deploy:prod": "npm run verify:release:prod && firebase deploy --only hosting:factcheck,firestore,functions:factcheck --project teaching-lab-wbmaker2"
   },
   "dependencies": {
     "firebase": "^13.4.0",
+    "hwp-convert": "^1.13.0",
     "mammoth": "^1.13.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
@@ -31,6 +39,7 @@
     "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.3.0",

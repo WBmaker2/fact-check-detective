@@ -23,13 +23,15 @@ async function fileFromFixture(name: string, type: string): Promise<File> {
 }
 
 describe('파일 검증', () => {
-  it('PDF와 DOCX만 허용한다', () => {
+  it('PDF·DOCX·HWP·HWPX만 허용한다', () => {
     expect(sourceFileType('안내문.PDF')).toBe('pdf');
     expect(sourceFileType('자료.docx')).toBe('docx');
-    expect(sourceFileType('자료.hwp')).toBeNull();
+    expect(sourceFileType('자료.hwp')).toBe('hwp');
+    expect(sourceFileType('자료.HWPX')).toBe('hwpx');
+    expect(sourceFileType('자료.txt')).toBeNull();
 
-    const result = validateSourceFile(new File(['x'], '자료.hwp'));
-    expect(result.error).toBe('PDF와 DOCX 파일만 넣을 수 있어요.');
+    const result = validateSourceFile(new File(['x'], '자료.txt'));
+    expect(result.error).toBe('PDF, DOCX, HWP, HWPX 파일만 넣을 수 있어요.');
   });
 
   it('5MB를 넘는 파일을 거부한다', () => {
@@ -53,6 +55,10 @@ describe('파일 검증', () => {
 describe('텍스트 정규화', () => {
   it('줄바꿈과 공백을 정리한다', () => {
     expect(normalizeExtractedText('  첫 줄\r\n\r\n\r\n둘째   줄 \t')).toBe('첫 줄\n\n둘째 줄');
+  });
+
+  it('HWP에서 나오는 제어 문자를 지운다', () => {
+    expect(normalizeExtractedText('가\u0000나\u000c다\u001f라')).toBe('가나다라');
   });
 
   it('2,000자에서 자른다', () => {
@@ -119,6 +125,30 @@ describe('문서 추출', () => {
 
   it('손상된 DOCX는 읽기 실패로 안내한다', async () => {
     const file = new File(['not a docx'], 'broken.docx');
+    await expect(extractDocument(file)).rejects.toMatchObject({
+      code: 'BROKEN_FILE',
+    } satisfies Partial<ExtractionError>);
+  });
+
+  it('HWPX에서 본문과 제목을 읽는다', async () => {
+    const file = await fileFromFixture('sample.hwpx', 'application/vnd.hancom.hwpx');
+    const result = await extractDocument(file);
+    expect(result.fileType).toBe('hwpx');
+    expect(result.title).toBe('도서관 대출 규칙 안내');
+    expect(result.text).toContain('한 번에 두 권까지');
+  });
+
+  it('HWP 5.0 문서에서 본문을 읽고 2,000자에서 자른다', async () => {
+    const file = await fileFromFixture('sample.hwp', 'application/x-hwp');
+    const result = await extractDocument(file);
+    expect(result.fileType).toBe('hwp');
+    expect(result.text).toContain('리포트의 제목');
+    expect(result.truncated).toBe(true);
+    expect(result.text.length).toBeLessThanOrEqual(MAX_TEXT_LENGTH);
+  });
+
+  it('손상된 HWPX는 읽기 실패로 안내한다', async () => {
+    const file = new File(['not a hwpx'], 'broken.hwpx');
     await expect(extractDocument(file)).rejects.toMatchObject({
       code: 'BROKEN_FILE',
     } satisfies Partial<ExtractionError>);

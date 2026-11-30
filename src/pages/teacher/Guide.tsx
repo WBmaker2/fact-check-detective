@@ -118,9 +118,9 @@ export function TeacherGuide() {
           <p className="tiny muted">AI가 만든 사건은 자동 공개되지 않습니다. 실제 인물·단체·민감 소재가 없는지 반드시 확인하세요.</p>
           <div className="guide-grid" style={{ marginTop: 14 }}>
             <PaperCard className="guide-card">
-              <h3>PDF·DOCX 자료로 만들기</h3>
+              <h3>PDF·DOCX·HWP·HWPX 자료로 만들기</h3>
               <p>
-                내 자료로 만들기에서 PDF·DOCX 파일을 고르면 브라우저가 텍스트만 추출합니다. 파일당 5MB, 최대 5개까지
+                내 자료로 만들기에서 PDF·DOCX·HWP·HWPX 파일을 고르면 브라우저가 텍스트만 추출합니다. 파일당 5MB, 최대 5개까지
                 넣을 수 있어요.
               </p>
             </PaperCard>

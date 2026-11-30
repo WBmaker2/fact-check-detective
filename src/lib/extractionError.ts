@@ -5,6 +5,8 @@ export type ExtractionErrorCode =
   | 'ENCRYPTED_PDF'
   | 'SCANNED_PDF'
   | 'EMPTY_DOCX'
+  | 'ENCRYPTED_HWP'
+  | 'UNSUPPORTED_HWP'
   | 'BROKEN_FILE'
   | 'TIMEOUT'
   | 'TOO_SHORT'

@@ -28,7 +28,7 @@ export async function runOpsDaily(): Promise<{ date: string; sessionsStarted: nu
   const [sessions, ai, clientErrors, cleanup, budget] = await Promise.all([
     collectSessionMetrics(start, end),
     collectAiMetrics(start, 1000, end),
-    collectClientErrorMetrics(start, 1000, end),
+    collectClientErrorMetrics(start, 5000, end),
     latestCleanupInfo(),
     readBudgetInfo(),
   ]);
@@ -50,6 +50,25 @@ export async function runOpsDaily(): Promise<{ date: string; sessionsStarted: nu
     { merge: true },
   );
 
+  // 하루 50건을 넘은 화면 오류는 P3로 남긴다. Cloud Logging에서 검색·알림에 쓸 수 있다.
+  for (const item of clientErrors.p3) {
+    console.log(
+      JSON.stringify({
+        severity: 'WARNING',
+        fn: 'fcdOpsDaily',
+        code: 'OPS_P3',
+        opsAlert: {
+          level: 'P3',
+          key: `fingerprint-${item.fingerprint}`,
+          title: `화면 오류 fingerprint가 하루 50건을 넘었어요 (${item.fingerprint})`,
+          message: `${item.count}건 · ${item.route || '경로 없음'} · ${item.message || '메시지 없음'}`,
+        },
+        date,
+        at: new Date().toISOString(),
+      }),
+    );
+  }
+
   logEvent({
     fn: 'fcdOpsDaily',
     requestId,
@@ -62,6 +81,7 @@ export async function runOpsDaily(): Promise<{ date: string; sessionsStarted: nu
       aiTotal: ai.total,
       aiFallbackRate: ai.fallbackRate,
       clientErrors: clientErrors.total,
+      p3Fingerprints: clientErrors.p3.length,
       budgetRatio: budget.ratio,
       cleanupStale: cleanup.stale,
     },

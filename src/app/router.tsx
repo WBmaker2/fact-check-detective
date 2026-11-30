@@ -16,7 +16,8 @@ import { CaseEditor } from '../pages/teacher/CaseEditor';
 import { TeacherGuide } from '../pages/teacher/Guide';
 import { TeacherSessionReport } from '../pages/teacher/SessionReport';
 import { TeacherSettings } from '../pages/teacher/Settings';
-import { RequireStudent, RequireTeacher } from '../components/routing/Guards';
+import { AdminOps } from '../pages/admin/Ops';
+import { RequireAdmin, RequireStudent, RequireTeacher } from '../components/routing/Guards';
 
 export const router = createBrowserRouter([
   { path: '/', element: <Landing /> },
@@ -117,6 +118,14 @@ export const router = createBrowserRouter([
       <RequireTeacher>
         <TeacherGuide />
       </RequireTeacher>
+    ),
+  },
+  {
+    path: '/admin/ops',
+    element: (
+      <RequireAdmin>
+        <AdminOps />
+      </RequireAdmin>
     ),
   },
   { path: '*', element: <NotFound /> },

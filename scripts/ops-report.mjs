@@ -39,7 +39,10 @@ function number(value, digits = 0) {
 try {
   const app = initializeApp({ credential: applicationDefault(), projectId });
   const db = getFirestore(app, databaseId);
-  const snap = await db.collection('fcOpsDaily').orderBy('date', 'desc').limit(days).get();
+  const [snap, weeklySnap] = await Promise.all([
+    db.collection('fcOpsDaily').orderBy('date', 'desc').limit(days).get(),
+    db.collection('fcOpsWeekly').orderBy('weekStart', 'desc').limit(Math.min(4, days)).get(),
+  ]);
 
   if (snap.empty) {
     console.log(`운영 리포트가 아직 없어요. (${projectId}, ${databaseId})`);
@@ -48,8 +51,9 @@ try {
   }
 
   const rows = snap.docs.map((doc) => doc.data());
+  const weeks = weeklySnap.docs.map((doc) => doc.data());
   if (json) {
-    console.log(JSON.stringify(rows, null, 2));
+    console.log(JSON.stringify({ daily: rows, weekly: weeks }, null, 2));
     process.exit(0);
   }
 
@@ -75,12 +79,35 @@ try {
     for (const item of errors.top ?? []) {
       console.log(`    - ${item.fingerprint} · ${item.count}건 · ${item.route || '경로 없음'}`);
     }
+    if ((errors.p3 ?? []).length > 0) {
+      console.log(`  P3 fingerprint: ${errors.p3.length}개 (하루 50건 초과)`);
+      for (const item of errors.p3) {
+        console.log(`    ! ${item.fingerprint} · ${item.count}건 · ${item.route || '경로 없음'}`);
+      }
+    }
     console.log(
       `  예산: $${number(budget.costUsd, 2)} / $${number(budget.limitUsd)} (${percent(Math.round((budget.ratio ?? 0) * 100))})`,
     );
     console.log(
       `  정리: ${cleanup.lastRunAt ?? '기록 없음'}${cleanup.stale ? ' · 36시간 초과' : ''}`,
     );
+  }
+
+  if (weeks.length > 0) {
+    console.log('');
+    console.log('■ 주간 요약');
+    for (const week of weeks) {
+      const sessions = week.sessions ?? {};
+      const ai = week.ai ?? {};
+      const errors = week.clientErrors ?? {};
+      const budget = week.budget ?? {};
+      console.log(
+        `  ${week.weekStart ?? '?'} ~ ${week.weekEnd ?? '?'} · 시작 ${sessions.started ?? 0} / 완료 ${sessions.completed ?? 0} (${percent(sessions.completionRate)}) · AI 폴백률 ${percent(ai.fallbackRate)} · 화면 오류 ${errors.total ?? 0}건 · 예산 ${percent(Math.round((budget.ratio ?? 0) * 100))}`,
+      );
+      if ((errors.p3 ?? []).length > 0) {
+        console.log(`    P3 fingerprint ${errors.p3.length}개: ${errors.p3.map((item) => item.fingerprint).join(', ')}`);
+      }
+    }
   }
 } catch (error) {
   console.error('운영 리포트를 읽지 못했어요.');

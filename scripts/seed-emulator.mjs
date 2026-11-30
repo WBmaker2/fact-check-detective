@@ -21,21 +21,29 @@ const raw = JSON.parse(readFileSync(join(here, '..', 'shared', 'defaultCases.jso
 const TEACHER_UID = 'dev-teacher';
 const TEACHER_EMAIL = 'teacher@example.com';
 const TEACHER_PASSWORD = 'factcheck1234';
+const ADMIN_UID = 'dev-admin';
+const ADMIN_EMAIL = 'admin@example.com';
+const ADMIN_PASSWORD = 'factcheck1234';
 const CLASSROOM_ID = 'demo-class';
 const CLASS_CODE = 'TEST01';
 
-async function ensureTeacherAuth() {
+async function ensureAuthUser(uid, email, password, displayName) {
   try {
-    await auth.getUser(TEACHER_UID);
+    await auth.getUser(uid);
   } catch {
     await auth.createUser({
-      uid: TEACHER_UID,
-      email: TEACHER_EMAIL,
-      password: TEACHER_PASSWORD,
+      uid,
+      email,
+      password,
       emailVerified: true,
-      displayName: '테스트 선생님',
+      displayName,
     });
   }
+}
+
+async function ensureTeacherAuth() {
+  await ensureAuthUser(TEACHER_UID, TEACHER_EMAIL, TEACHER_PASSWORD, '테스트 선생님');
+  await ensureAuthUser(ADMIN_UID, ADMIN_EMAIL, ADMIN_PASSWORD, '테스트 관리자');
 }
 
 async function main() {
@@ -78,6 +86,86 @@ async function main() {
   );
   batch.set(db.doc(`fcTeacherAllowlist/${TEACHER_EMAIL}`), { active: true, note: 'emulator seed' }, { merge: true });
   batch.set(legacyDb.doc(`teacherAllowlist/${TEACHER_EMAIL}`), { active: true, note: 'fact-check emulator seed' }, { merge: true });
+  batch.set(
+    db.doc(`fcUsers/${ADMIN_UID}`),
+    {
+      role: 'admin',
+      email: ADMIN_EMAIL,
+      displayName: '테스트 관리자',
+      label: '테스트 관리자',
+      classroomId: null,
+      classroomName: null,
+      active: true,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true },
+  );
+
+  // 관리자 운영 화면 확인용 합성 데이터. 학생 이름·판정 원문은 넣지 않는다.
+  batch.set(
+    db.doc('fcOpsDaily/2026-11-29'),
+    {
+      date: '2026-11-29',
+      sessions: {
+        started: 28,
+        completed: 25,
+        completionRate: 89.3,
+        submitted: 25,
+        activeStudents: 28,
+        averageDurationMinutes: 32.5,
+        averages: { total: 78, recall: 72, precision: 81, evidence: 76, classification: 70, reasoning: 74 },
+      },
+      ai: { total: 42, success: 39, fallback: 2, error: 1, fallbackRate: 7.1, byFeature: {} },
+      clientErrors: {
+        total: 58,
+        top: [{ fingerprint: 'fp-upload-01', count: 52, route: '/teacher/cases/new', message: '테스트 오류' }],
+        p3: [{ fingerprint: 'fp-upload-01', count: 52, route: '/teacher/cases/new', message: '테스트 오류' }],
+      },
+      budget: { month: '2026-11', costUsd: 12.4, limitUsd: 40, ratio: 0.31 },
+      cleanup: { lastRunAt: '2026-11-29T18:00:00.000Z', hoursSince: 10, stale: false },
+      generatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true },
+  );
+  batch.set(
+    db.doc('fcOpsWeekly/2026-11-24'),
+    {
+      weekStart: '2026-11-24',
+      weekEnd: '2026-11-30',
+      days: 7,
+      sessions: {
+        started: 140,
+        completed: 121,
+        completionRate: 86.4,
+        submitted: 121,
+        activeStudents: 30,
+        averageDurationMinutes: 33.2,
+        averages: { total: 76, recall: 70, precision: 79, evidence: 75, classification: 69, reasoning: 72 },
+      },
+      ai: { total: 210, success: 191, fallback: 12, error: 7, fallbackRate: 9, byFeature: {} },
+      clientErrors: {
+        total: 133,
+        top: [{ fingerprint: 'fp-upload-01', count: 52, route: '/teacher/cases/new', message: '테스트 오류' }],
+        p3: [{ fingerprint: 'fp-upload-01', count: 52, route: '/teacher/cases/new', message: '테스트 오류' }],
+      },
+      budget: { month: '2026-11', costUsd: 12.4, limitUsd: 40, ratio: 0.31 },
+      cleanup: { lastRunAt: '2026-11-29T18:00:00.000Z', hoursSince: 10, stale: false },
+      daily: [],
+      generatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true },
+  );
+  batch.set(
+    db.doc('fcOpsAlerts/ai-fallback'),
+    {
+      level: 'P2',
+      key: 'ai-fallback',
+      title: 'AI 폴백·오류가 1시간 20%를 넘었어요',
+      message: '테스트 알림',
+      lastSentAt: new Date(),
+    },
+    { merge: true },
+  );
 
   raw.cases.forEach((item, index) => {
     const caseId = `demo-case-${index + 1}`;
@@ -121,6 +209,7 @@ async function main() {
   console.log('에뮬레이터 시드 완료');
   console.log(`학급 코드: ${CLASS_CODE}`);
   console.log(`교사 계정: ${TEACHER_EMAIL} / ${TEACHER_PASSWORD}`);
+  console.log(`관리자 계정: ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}`);
   console.log(`사건: ${raw.cases.length}개`);
 }
 

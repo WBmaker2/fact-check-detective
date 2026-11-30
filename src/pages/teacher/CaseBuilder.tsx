@@ -11,6 +11,8 @@ import { api } from '../../lib/functions';
 import { AppError, toAppError } from '../../lib/errors';
 import { MAX_TEXT_LENGTH } from '../../lib/extractDocument';
 import { SourceFileInput } from '../../components/teacher/SourceFileInput';
+import { SourceLibraryPanel } from '../../components/teacher/SourceLibraryPanel';
+import { saveTeacherSource } from '../../lib/sourceLibrary';
 import { errorTypesForGrade, type Difficulty, type ErrorType, type GradeBand, type TeacherSourceInput } from '../../../shared/contracts/case';
 import { GRADE_LABEL, SOURCE_TYPE_LABEL } from '../../lib/format';
 
@@ -74,10 +76,19 @@ export function CaseBuilder() {
   const [errorTypes, setErrorTypes] = useState<ErrorType[]>(initial.errorTypes);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
+  const [libraryRefreshKey, setLibraryRefreshKey] = useState(0);
+  const [libraryNotice, setLibraryNotice] = useState('');
+  const [savingLibraryIndex, setSavingLibraryIndex] = useState<number | null>(null);
 
   useEffect(() => {
     if (!profile?.classroomId) navigate('/teacher', { replace: true });
   }, [profile?.classroomId, navigate]);
+
+  useEffect(() => {
+    if (!libraryNotice) return;
+    const timer = window.setTimeout(() => setLibraryNotice(''), 2600);
+    return () => window.clearTimeout(timer);
+  }, [libraryNotice]);
 
   function changeGrade(next: GradeBand) {
     const preset = defaultsForGrade(next);
@@ -119,6 +130,25 @@ export function CaseBuilder() {
       }
       return current.length >= 5 ? current : [...current, nextSource];
     });
+  }
+
+  async function saveToLibrary(index: number) {
+    const source = teacherSources[index];
+    if (!profile) return;
+    if (!source.title.trim() || !source.publisher.trim() || source.body.trim().length < 40) {
+      setError(new AppError({ code: 'INVALID_INPUT', message: '제목·발행처와 40자 이상의 본문을 먼저 채워 주세요.' }));
+      return;
+    }
+    setSavingLibraryIndex(index);
+    try {
+      await saveTeacherSource(profile.uid, profile.classroomId, source);
+      setLibraryRefreshKey((current) => current + 1);
+      setLibraryNotice(`“${source.title.trim()}”을(를) 자료 라이브러리에 저장했어요.`);
+    } catch {
+      setError(new AppError({ code: 'INTERNAL', message: '자료 라이브러리에 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.' }));
+    } finally {
+      setSavingLibraryIndex(null);
+    }
   }
 
   function focusManualEntry() {
@@ -238,7 +268,7 @@ export function CaseBuilder() {
               <p className="tiny muted">
                 {mode === 'topic'
                   ? '주제만 정하면 AI가 가상의 기사·자료·답안 키를 만듭니다.'
-                  : '교사가 붙여넣거나 PDF·DOCX에서 추출한 자료만 사용해 기사와 답안 키를 만듭니다.'}
+                  : '교사가 붙여넣거나 PDF·DOCX·HWP·HWPX에서 추출한 자료만 사용해 기사와 답안 키를 만듭니다.'}
               </p>
               <div className="field">
                 <label htmlFor="topic">{mode === 'sources' ? '수업 주제' : '주제'}</label>
@@ -306,6 +336,16 @@ export function CaseBuilder() {
                     </button>
                   </div>
                   <div className="source-builder">
+                    {libraryNotice ? <p className="tiny source-library__notice" role="status">{libraryNotice}</p> : null}
+                    {profile ? (
+                      <SourceLibraryPanel
+                        teacherId={profile.uid}
+                        remainingSlots={remainingFileSlots}
+                        disabled={submitting}
+                        refreshKey={libraryRefreshKey}
+                        onPick={(source) => addExtractedSource(source, '')}
+                      />
+                    ) : null}
                     <SourceFileInput
                       maxFiles={remainingFileSlots}
                       existingKeys={existingFileKeys}
@@ -317,7 +357,17 @@ export function CaseBuilder() {
                       <div key={index} className="source-builder__item">
                         <div className="row row--between">
                           <strong>자료 {index + 1} <span className="mono">s{index + 1}</span></strong>
-                          <button type="button" className="link-button" onClick={() => removeSource(index)} disabled={teacherSources.length <= 2}>삭제</button>
+                          <div className="row" style={{ gap: 8 }}>
+                            <button
+                              type="button"
+                              className="link-button"
+                              onClick={() => void saveToLibrary(index)}
+                              disabled={submitting || savingLibraryIndex === index || !source.body.trim()}
+                            >
+                              {savingLibraryIndex === index ? '저장 중…' : '라이브러리에 저장'}
+                            </button>
+                            <button type="button" className="link-button" onClick={() => removeSource(index)} disabled={teacherSources.length <= 2}>삭제</button>
+                          </div>
                         </div>
                         <div className="editor-fields editor-fields--three">
                           <label className="field">
@@ -447,7 +497,7 @@ export function CaseBuilder() {
                 <strong className="small">자료 업로드 모드</strong>
               </div>
               <p className="tiny muted">
-                PDF·DOCX 파일은 브라우저에서 텍스트만 추출해 자료 카드로 만들 수 있어요. 원본 파일은 서버에 저장되지 않습니다.
+                PDF·DOCX·HWP·HWPX 파일은 브라우저에서 텍스트만 추출해 자료 카드로 만들 수 있어요. 원본 파일은 서버에 저장되지 않습니다.
               </p>
             </PaperCard>
             <PaperCard className="builder-aside__note">

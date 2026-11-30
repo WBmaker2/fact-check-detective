@@ -91,6 +91,8 @@ export function SourceFileInput({
     for (const entry of entries) {
       if (entry.status !== 'error') keys.add(entry.key);
     }
+    const alreadyAdded = (key: string) =>
+      keys.has(key) || [...keys].some((existing) => existing.startsWith(`${key}#part-`));
 
     const nextEntries: FileEntry[] = [];
     let validAdded = 0;
@@ -106,7 +108,7 @@ export function SourceFileInput({
         skippedForLimit += 1;
         continue;
       }
-      const duplicate = validation.warning ?? (keys.has(key) ? '같은 이름과 크기의 파일을 이미 넣었어요. 중복되지 않는지 확인해 주세요.' : undefined);
+      const duplicate = validation.warning ?? (alreadyAdded(key) ? '같은 이름과 크기의 파일을 이미 넣었어요. 중복되지 않는지 확인해 주세요.' : undefined);
       nextEntries.push({ id: nextEntryId(), file, key, status: 'queued', warning: duplicate });
       keys.add(key);
       validAdded += 1;
@@ -145,9 +147,19 @@ export function SourceFileInput({
     setEntries((current) => current.filter((entry) => entry.id !== id));
   }
 
-  function confirmPreview(source: TeacherSourceInput) {
+  function confirmPreview(sources: TeacherSourceInput[]) {
     if (!previewEntry) return;
-    onAdd(source, previewEntry.key);
+    if (sources.length === 0) return;
+    if (sources.length > maxFiles) {
+      setNotice(`지금은 자료를 ${maxFiles}개까지 더 넣을 수 있어요. 조각을 줄이거나 기존 자료를 빼 주세요.`);
+      return;
+    }
+    sources.forEach((source, index) => {
+      onAdd(
+        source,
+        sources.length > 1 ? `${previewEntry.key}#part-${index + 1}` : previewEntry.key,
+      );
+    });
     patchEntry(previewEntry.id, { status: 'added' });
     setPreviewId(null);
   }
@@ -156,7 +168,7 @@ export function SourceFileInput({
     <div className="source-file-box">
       <div className="source-file-box__head">
         <div>
-          <strong>PDF·DOCX 파일 추가</strong>
+          <strong>PDF·DOCX·HWP·HWPX 파일 추가</strong>
           <p className="tiny muted">
             파일은 브라우저에서만 읽고, 원본은 서버에 저장하지 않아요. 파일당 5MB, 최대 5개.
           </p>
@@ -173,7 +185,7 @@ export function SourceFileInput({
           ref={inputRef}
           className="visually-hidden"
           type="file"
-          accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          accept=".pdf,.docx,.hwp,.hwpx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/x-hwp,application/haansofthwp,application/haansofthwpx,application/vnd.hancom.hwpx"
           multiple
           tabIndex={-1}
           aria-hidden="true"
@@ -238,6 +250,7 @@ export function SourceFileInput({
       {previewEntry?.document ? (
         <SourceTextPreview
           document={previewEntry.document}
+          maxParts={Math.max(1, maxFiles)}
           onClose={() => setPreviewId(null)}
           onConfirm={confirmPreview}
         />

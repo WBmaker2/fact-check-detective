@@ -40,13 +40,15 @@ export function Login() {
 
   const [working, setWorking] = useState(false);
   const [devWorking, setDevWorking] = useState(false);
+  const [devAdminWorking, setDevAdminWorking] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
   const [notice, setNotice] = useState('');
   const showDevLogin = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS === '1';
+  const showDevAdminLogin = showDevLogin && Boolean(import.meta.env.VITE_DEV_ADMIN_EMAIL);
 
   useEffect(() => {
     if (!loading && profile && (profile.role === 'teacher' || profile.role === 'admin') && profile.active !== false) {
-      navigate(from || (profile.role === 'admin' ? '/teacher' : '/teacher'), { replace: true });
+      navigate(from || (profile.role === 'admin' ? '/admin/ops' : '/teacher'), { replace: true });
     }
   }, [loading, profile, navigate, from]);
 
@@ -61,7 +63,7 @@ export function Login() {
       await signInWithPopup(auth, provider);
       const result = await api.teacherSignIn();
       await refreshProfile();
-      navigate(from || (result.profile.role === 'admin' ? '/teacher' : '/teacher'), { replace: true });
+      navigate(from || (result.profile.role === 'admin' ? '/admin/ops' : '/teacher'), { replace: true });
     } catch (caught) {
       const code = (caught as { code?: string })?.code;
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
@@ -100,6 +102,26 @@ export function Login() {
       setError(toAppError(caught));
     } finally {
       setDevWorking(false);
+    }
+  }
+
+  async function handleDevAdminLogin() {
+    setError(null);
+    setNotice('');
+    setDevAdminWorking(true);
+    try {
+      if (auth.currentUser?.isAnonymous) await signOutUser();
+      await signInWithEmailAndPassword(
+        auth,
+        import.meta.env.VITE_DEV_ADMIN_EMAIL || 'admin@example.com',
+        import.meta.env.VITE_DEV_ADMIN_PASSWORD || 'factcheck1234',
+      );
+      await refreshProfile();
+      navigate('/admin/ops', { replace: true });
+    } catch (caught) {
+      setError(toAppError(caught));
+    } finally {
+      setDevAdminWorking(false);
     }
   }
 
@@ -165,6 +187,11 @@ export function Login() {
               {showDevLogin ? (
                 <button type="button" className="btn btn--sm btn--ghost" onClick={handleDevLogin} disabled={devWorking}>
                   {devWorking ? '에뮬레이터 로그인 중…' : '개발용 교사 로그인 (에뮬레이터)'}
+                </button>
+              ) : null}
+              {showDevAdminLogin ? (
+                <button type="button" className="btn btn--sm btn--ghost" onClick={handleDevAdminLogin} disabled={devAdminWorking}>
+                  {devAdminWorking ? '관리자 로그인 중…' : '개발용 관리자 로그인 (에뮬레이터)'}
                 </button>
               ) : null}
             </div>

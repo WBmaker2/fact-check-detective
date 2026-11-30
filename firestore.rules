@@ -82,6 +82,25 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // 교사 자료 라이브러리: 본인이 저장한 텍스트 카드만 읽고 쓴다.
+    // 원본 파일은 저장하지 않고, 다른 교사·학생·관리자는 읽을 수 없다.
+    match /fcTeacherSources/{sourceId} {
+      allow read, delete: if isTeacher() && resource.data.teacherId == request.auth.uid;
+      allow create: if isTeacher()
+        && request.resource.data.teacherId == request.auth.uid
+        && request.resource.data.body is string
+        && request.resource.data.body.size() <= 2000
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 100;
+      allow update: if isTeacher()
+        && resource.data.teacherId == request.auth.uid
+        && request.resource.data.teacherId == request.auth.uid
+        && request.resource.data.body is string
+        && request.resource.data.body.size() <= 2000
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 100;
+    }
+
     // 수사 세션: 학생 본인 또는 같은 학급 교사만 읽는다. 쓰기는 Functions 전용.
     match /fcCaseSessions/{sessionId} {
       allow read: if signedIn() && (
@@ -137,6 +156,12 @@ service cloud.firestore {
 
     // 일일 운영 요약과 알림 중복 억제 기록. 관리자·Functions 전용.
     match /fcOpsDaily/{date} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // 주간 운영 요약. 관리자·Functions 전용.
+    match /fcOpsWeekly/{weekStart} {
       allow read: if isAdmin();
       allow write: if false;
     }

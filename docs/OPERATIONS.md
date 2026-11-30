@@ -21,14 +21,16 @@
 | 월 예산 | `fcSystem/aiBudget` | 앱 전체 월 비용 |
 | 클라이언트 오류 | `fcClientErrors` | 화면 오류 fingerprint·경로 (개인정보 마스킹) |
 | 감사 로그 | `fcAuditLogs` | 학급 삭제, 정리 작업 등 |
-| 일일 운영 요약 | `fcOpsDaily/{YYYY-MM-DD}` | 세션·AI·오류·예산·정리 요약 |
+| 일일 운영 요약 | `fcOpsDaily/{YYYY-MM-DD}` | 세션·AI·오류·예산·정리 요약, P3 fingerprint |
+| 주간 운영 요약 | `fcOpsWeekly/{weekStart}` | 최근 7일 세션·AI·오류·예산·일별 추이 |
 | 알림 중복 억제 | `fcOpsAlerts/{key}` | 마지막 알림 시각 |
 
 새 Functions:
 
 | 함수 | 실행 | 역할 |
 |---|---|---|
-| `fcdOpsDaily` | 매일 04:10 KST | 전날 00:00~24:00(KST) 지표를 `fcOpsDaily`에 저장 |
+| `fcdOpsDaily` | 매일 04:10 KST | 전날 00:00~24:00(KST) 지표를 `fcOpsDaily`에 저장하고 P3 fingerprint를 로그로 남김 |
+| `fcdOpsWeekly` | 매주 월요일 04:20 KST | 최근 7일 지표를 `fcOpsWeekly`에 저장 |
 | `fcdOpsAlertScan` | 15분마다 | AI 폴백·클라이언트 오류·예산 80%·정리 지연을 확인하고 로그/Slack 알림 |
 
 > `fcdOpsDaily`는 자정 직후가 아니라 04:10에 전날 데이터를 정리합니다. 날짜 문서는 `Asia/Seoul` 기준입니다. 같은 날짜 문서를 다시 실행하면 최신 값으로 덮어씁니다.
@@ -41,9 +43,21 @@ gcloud auth application-default login
 npm run ops:report -- --project teaching-lab-wbmaker2 --days 7
 ```
 
-- `--json`을 붙이면 원본 JSON을 출력합니다.
+- `--json`을 붙이면 일일·주간 원본 JSON을 함께 출력합니다.
 - `GCLOUD_PROJECT` 대신 `--project`를 쓰는 것을 권장합니다.
 - `factcheck` 데이터베이스를 읽습니다. 다른 DB를 쓰면 `FIRESTORE_DATABASE_ID`를 지정하세요.
+
+### 관리자 운영 화면
+
+관리자 계정(`ADMIN_EMAILS`)으로 로그인하면 상단 메뉴에 **운영**이 생깁니다. 주소는 `/admin/ops`입니다.
+
+- 최근 7일 `fcOpsDaily` 요약: 시작·완료·완료율·평균 소요 시간, recall·precision·evidence, AI 폴백·오류, 예산, 정리 상태
+- 최근 4주 `fcOpsWeekly` 요약
+- 최근 알림 `fcOpsAlerts`
+- 하루 50건을 넘은 화면 오류(P3) fingerprint
+- Cloud Monitoring 대시보드·Cloud Logging·운영 런북 링크
+
+화면에는 학생 이름·판정 원문·개별 점수를 표시하지 않습니다. Firestore 규칙상 관리자만 읽을 수 있고, 교사·학생은 접근할 수 없습니다. 교사 화면에는 학급 단위 요약만 보입니다.
 
 ---
 
@@ -57,6 +71,7 @@ npm run ops:report -- --project teaching-lab-wbmaker2 --days 7
 | P1 App Check | `projects/teaching-lab-wbmaker2/alertPolicies/15966073588705759036` | 15분 INVALID 비율 > 20% |
 | 업타임 체크 | `FactCheck Hosting prod` (`factcheck-hosting-prod-7oVp3AeDwAw`) | 5분 간격, 3개 리전 |
 | 알림 채널 | `FactCheck Ops Email` → `ketarou85@gmail.com` | 세 P1 정책에 연결됨 |
+| 관리자 운영 화면 | `/admin/ops` | 최근 7일 일일·주간 요약, P3, 알림 이력 |
 | 설정 원본 | `ops/cloud-monitoring/dashboard.json`, `ops/cloud-monitoring/policies/*.json` | 재적용·검토용 |
 
 - Firebase Hosting은 Cloud Monitoring에 5xx 비율 지표를 제공하지 않습니다. 그래서 계획의 “Hosting 5xx 2%” 대신 **운영 URL 업타임 체크**를 P1로 두었습니다. 대시보드의 Hosting 차트는 제공되는 전송량·저장공간 지표입니다.
@@ -167,6 +182,37 @@ Cloud Logging → Logs-based alerts에서 `jsonPayload.code="OPS_ALERT"` 조건�
 - 예산: 24시간
 - 정리 지연: 24시간
 
+### 4.1 P1 알림 발화 테스트 (릴리스 전 1회)
+
+P1 정책은 코드가 아니라 Cloud Monitoring 콘솔 설정이므로, 실제 장애를 흉내 내는 테스트가 필요합니다. 운영 프로젝트 권한이 있는 담당자가 아래 순서로 한 번 확인합니다.
+
+**방법 A — 테스트용 업타임 체크 + 임시 정책 (권장)**
+
+1. Cloud Monitoring → Uptime checks → **Create uptime check**.
+   - Host: `factcheck-p1-test.invalid` (일부러 실패하는 주소)
+   - Path: `/`, Protocol: HTTPS, Check interval: 1분(테스트 중), Regions: 3개
+2. Alerting → **Create policy**.
+   - Metric: `Uptime check check passed`
+   - Filter: 방금 만든 check ID
+   - Condition: `check_passed < 1`, for 1분
+   - Notification channel: `FactCheck Ops Email`
+3. 5~10분 안에 `FactCheck Ops Email`로 알림이 오는지 확인합니다.
+4. 알림이 오면 **정책과 업타임 체크를 즉시 삭제**합니다. 테스트용 리소스를 남기지 않습니다.
+5. 아래 표에 기록합니다. 알림 문구에 학생 이름·판정 원문이 없는지도 확인합니다.
+
+**방법 B — 기존 업타임 체크 잠시 실패시키기**
+
+운영 URL을 잠시 내리는 방법은 실제 사용자에게 영향을 주므로 권장하지 않습니다. 꼭 필요하면 수업이 없는 시간에 하고, 되돌릴 시각을 먼저 정합니다.
+
+**테스트 기록**
+
+| 날짜 | 정책 이름 | 알림 발생 시각 | 이메일 수신 시각 | 담당 | 비고 |
+|---|---|---|---|---|---|
+|  |  |  |  |  |  |
+
+- 실제 이메일 수신 확인은 운영 담당자만 할 수 있습니다. 코드 배포만으로는 완료되지 않습니다.
+- Slack을 함께 쓴다면 `OPS_SLACK_WEBHOOK_URL`을 설정하고 `fcdOpsAlertScan`의 P2 테스트 알림도 한 번 확인합니다.
+
 ---
 
 ## 5. 런북
@@ -208,7 +254,7 @@ Cloud Logging → Logs-based alerts에서 `jsonPayload.code="OPS_ALERT"` 조건�
 3. 교사·학교에 알립니다.
 4. `fcAuditLogs`와 관련 문서를 검토합니다.
 5. 재발 방지 규칙·프롬프트를 수정한 뒤 재배포합니다.
-6. 파일 원본이 관련됐다면 서버에 저장되지 않았는지 확인합니다. 이 앱은 PDF·DOCX 원본을 Storage에 저장하지 않습니다.
+6. 파일 원본이 관련됐다면 서버에 저장되지 않았는지 확인합니다. 이 앱은 PDF·DOCX·HWP·HWPX 원본을 Storage에 저장하지 않습니다.
 
 ### 5.6 일일 리포트가 없을 때
 
@@ -267,7 +313,7 @@ gcloud firestore export gs://YOUR-OPS-BACKUP-BUCKET/factcheck/$(date +%F) \
 - API 키 교체: 분기 1회 또는 유출 의심 시 즉시
 - `fcClientErrors`에 이메일·전화번호·주민등록번호가 들어가지 않았는지 월 1회 표본 확인
 - AI 프롬프트 원문과 학생 판정 원문은 로그에 남기지 않습니다.
-- PDF·DOCX 원본은 서버에 저장하지 않습니다. 원본 보관 요구가 생기면 별도 버킷·별도 규칙·보존 정책을 먼저 설계합니다.
+- PDF·DOCX·HWP·HWPX 원본은 서버에 저장하지 않습니다. 원본 보관 요구가 생기면 별도 버킷·별도 규칙·보존 정책을 먼저 설계합니다.
 
 ---
 
@@ -275,10 +321,11 @@ gcloud firestore export gs://YOUR-OPS-BACKUP-BUCKET/factcheck/$(date +%F) \
 
 매일 아래를 확인합니다.
 
+- [ ] `/admin/ops`에서 전일 요약과 주간 요약 확인
 - [ ] `npm run ops:report -- --days 2`로 전일 요약 확인
 - [ ] 완료율·평균 소요 시간이 40분 안에 있는지
 - [ ] AI 폴백·오류율이 10%를 넘지 않는지
-- [ ] 클라이언트 오류 상위 fingerprint 확인
+- [ ] 클라이언트 오류 상위 fingerprint와 P3 확인
 - [ ] 예산 사용률 확인
 - [ ] 정리 작업 실행 시각 확인
 - [ ] 교사가 보고한 기술 이슈를 관찰 기록에 추가
@@ -290,9 +337,12 @@ gcloud firestore export gs://YOUR-OPS-BACKUP-BUCKET/factcheck/$(date +%F) \
 
 코드 배포 후:
 
-- [ ] `fcdOpsDaily`, `fcdOpsAlertScan`이 배포 목록에 있는지
+- [ ] `fcdOpsDaily`, `fcdOpsWeekly`, `fcdOpsAlertScan`이 배포 목록에 있는지
 - [ ] `fcOpsDaily` 문서가 생성되는지 (다음 04:10 이후)
+- [ ] `fcOpsWeekly` 문서가 생성되는지 (다음 월요일 04:20 이후)
+- [ ] `/admin/ops`에 관리자만 접근되고, 교사·학생은 차단되는지
 - [ ] `fcdOpsAlertScan` 로그에 `OPS_ALERT` 테스트가 남는지
+- [ ] P3 fingerprint가 하루 50건 초과 시 `fcdOpsDaily` 로그·관리자 화면에 표시되는지
 - [ ] Slack 웹훅이 설정됐다면 테스트 메시지 도착
 - [ ] Cloud Monitoring 대시보드에 Functions·Hosting·Firestore·App Check 지표
 - [ ] P1 알림 정책 테스트 알림
@@ -302,3 +352,15 @@ gcloud firestore export gs://YOUR-OPS-BACKUP-BUCKET/factcheck/$(date +%F) \
 - [ ] 교사 화면의 AI 안정성·화면 오류·마지막 정리 시각 확인
 
 > Cloud Monitoring 대시보드와 P1 알림은 콘솔 설정이 필요합니다. 앱 코드만 배포했다고 자동 생성되지 않습니다.
+
+### 배포 전 파일 업로드 E2E
+
+```bash
+npm run test:e2e
+```
+
+- Firebase 에뮬레이터(Auth·Firestore·Functions)와 Vite를 자동으로 띄웁니다. Java 21이 필요합니다.
+- DOCX·PDF·HWPX·HWP 추출, 미리보기, Esc 닫기, 암호 PDF 오류, 2,000자 절단, 파일 나누기, 자료 라이브러리를 확인합니다.
+- 테스트가 끝나면 에뮬레이터·Vite·브라우저 프로세스를 정리합니다.
+- 전체 배포 전 검증은 `npm run verify:release`를 사용합니다. `npm run deploy:dev`·`npm run deploy:prod`도 배포 전에 같은 검증을 자동 실행하며, 실패하면 배포하지 않습니다.
+- GitHub Actions(`.github/workflows/verify.yml`)에서도 같은 E2E를 실행합니다.

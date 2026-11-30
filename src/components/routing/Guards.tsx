@@ -31,6 +31,19 @@ export function RequireStudent({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+export function RequireAdmin({ children }: { children: ReactNode }) {
+  const { user, profile, loading } = useAuth();
+  const location = useLocation();
+  const probing = useProfileProbe(Boolean(user && !profile && !loading));
+
+  if (loading || probing) return <LoadingScreen label="운영 기록을 열고 있어요" />;
+  if (!user || !profile) return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  if (profile.role !== 'admin') {
+    return <Navigate to={profile.role === 'student' ? '/student' : '/teacher'} replace />;
+  }
+  return <>{children}</>;
+}
+
 export function RequireTeacher({ children }: { children: ReactNode }) {
   const { user, profile, loading, signOutUser } = useAuth();
   const location = useLocation();

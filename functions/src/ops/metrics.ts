@@ -11,9 +11,18 @@ export interface AiMetrics {
   byFeature: Record<string, { total: number; success: number; fallback: number; error: number }>;
 }
 
+export interface ClientErrorMetricRow {
+  fingerprint: string;
+  count: number;
+  route: string;
+  message: string;
+}
+
 export interface ClientErrorMetrics {
   total: number;
-  top: Array<{ fingerprint: string; count: number; route: string; message: string }>;
+  top: ClientErrorMetricRow[];
+  /** 하루 50건을 넘은(51건 이상) fingerprint. P3 알림·일일 리포트에 쓴다. */
+  p3: ClientErrorMetricRow[];
 }
 
 export interface SessionMetrics {
@@ -136,12 +145,14 @@ export async function collectClientErrorMetrics(start: Date, limit = 1000, end =
     grouped.set(fingerprint, current);
   }
 
+  const sorted = [...grouped.entries()]
+    .map(([fingerprint, value]) => ({ fingerprint, ...value }))
+    .sort((a, b) => b.count - a.count);
+
   return {
     total: snap.size,
-    top: [...grouped.entries()]
-      .map(([fingerprint, value]) => ({ fingerprint, ...value }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5),
+    top: sorted.slice(0, 5),
+    p3: sorted.filter((item) => item.count > 50).slice(0, 10),
   };
 }
 

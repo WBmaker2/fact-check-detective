@@ -285,6 +285,11 @@ export function TeacherSettings() {
               </div>
             </div>
             <div className="stack" style={{ marginTop: 14 }}>
+              {profile?.role === 'admin' ? (
+                <Link to="/admin/ops" className="btn btn--outline">
+                  <Icon name="chart" width={17} height={17} /> 운영 상태 보기
+                </Link>
+              ) : null}
               <button type="button" className="btn btn--outline" onClick={() => setLogOpen(true)}>
                 <Icon name="clock" width={17} height={17} /> 업데이트 내역
               </button>

@@ -18,6 +18,7 @@ import { fcdUsageSummary } from './case/usage';
 import { fcdDeleteSession } from './case/deleteSession';
 import { fcdCleanupExpired } from './maintenance/cleanup';
 import { fcdOpsDaily } from './ops/daily';
+import { fcdOpsWeekly } from './ops/weekly';
 import { fcdOpsAlertScan } from './ops/alerts';
 import { fcdLogClientError } from './shared/clientError';
 
@@ -43,6 +44,7 @@ export {
   fcdDeleteSession,
   fcdCleanupExpired,
   fcdOpsDaily,
+  fcdOpsWeekly,
   fcdOpsAlertScan,
   fcdLogClientError,
 };

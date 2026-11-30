@@ -1,4 +1,5 @@
 import { extractDocx } from './extractDocx';
+import { extractHwp } from './extractHwp';
 import { extractPdf } from './extractPdf';
 import { ExtractionError, type ExtractionErrorCode } from './extractionError';
 
@@ -11,7 +12,7 @@ export const MIN_TEXT_LENGTH = 40;
 export const MAX_PDF_PAGES = 30;
 export const EXTRACT_TIMEOUT_MS = 20_000;
 
-export type SourceFileType = 'pdf' | 'docx';
+export type SourceFileType = 'pdf' | 'docx' | 'hwp' | 'hwpx';
 
 export interface ExtractedDocument {
   fileName: string;
@@ -46,6 +47,8 @@ export function sourceFileType(fileName: string): SourceFileType | null {
   const lower = fileName.trim().toLowerCase();
   if (lower.endsWith('.pdf')) return 'pdf';
   if (lower.endsWith('.docx')) return 'docx';
+  if (lower.endsWith('.hwpx')) return 'hwpx';
+  if (lower.endsWith('.hwp')) return 'hwp';
   return null;
 }
 
@@ -62,7 +65,7 @@ export function validateSourceFile(
   existingKeys: ReadonlySet<string> = new Set(),
 ): { error?: string; code?: ExtractionErrorCode; warning?: string } {
   if (!sourceFileType(file.name)) {
-    return { error: 'PDF와 DOCX 파일만 넣을 수 있어요.', code: 'UNSUPPORTED_TYPE' };
+    return { error: 'PDF, DOCX, HWP, HWPX 파일만 넣을 수 있어요.', code: 'UNSUPPORTED_TYPE' };
   }
   if (file.size === 0) {
     return { error: '비어 있는 파일이에요. 다른 파일을 골라 주세요.', code: 'EMPTY_FILE' };
@@ -80,6 +83,7 @@ export function normalizeExtractedText(input: string): string {
   return input
     .replace(/\r\n?/g, '\n')
     .replace(/\u00a0/g, ' ')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
     .replace(/[\u200B-\u200D\uFEFF]/g, '')
     .replace(/[ \t]+/g, ' ')
     .replace(/ *\n */g, '\n')
@@ -93,7 +97,7 @@ export function truncateExtractedText(text: string, max = MAX_TEXT_LENGTH): { te
 }
 
 export function defaultTitleFromName(fileName: string): string {
-  const withoutExtension = fileName.replace(/\.(pdf|docx)$/i, '').trim();
+  const withoutExtension = fileName.replace(/\.(pdf|docx|hwpx|hwp)$/i, '').trim();
   const cleaned = withoutExtension.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
   return (cleaned || '교사 자료').slice(0, 100);
 }
@@ -181,14 +185,16 @@ export async function extractDocument(file: File): Promise<ExtractedDocument> {
   if (validation.error) throw new ExtractionError(validation.code ?? 'UNSUPPORTED_TYPE', validation.error);
 
   const fileType = sourceFileType(file.name);
-  if (!fileType) throw new ExtractionError('UNSUPPORTED_TYPE', 'PDF와 DOCX 파일만 넣을 수 있어요.');
+  if (!fileType) throw new ExtractionError('UNSUPPORTED_TYPE', 'PDF, DOCX, HWP, HWPX 파일만 넣을 수 있어요.');
 
   let result: ExtractionResult;
   try {
     result =
       fileType === 'pdf'
         ? await extractPdf(file, { maxPages: MAX_PDF_PAGES, timeoutMs: EXTRACT_TIMEOUT_MS })
-        : await extractDocx(file, { timeoutMs: EXTRACT_TIMEOUT_MS });
+        : fileType === 'docx'
+          ? await extractDocx(file, { timeoutMs: EXTRACT_TIMEOUT_MS })
+          : await extractHwp(file, { timeoutMs: EXTRACT_TIMEOUT_MS });
   } catch (error) {
     if (error instanceof ExtractionError) throw error;
     throw new ExtractionError('UNKNOWN', '파일을 읽는 중 문제가 생겼어요. 직접 붙여넣어 주세요.');
@@ -196,9 +202,13 @@ export async function extractDocument(file: File): Promise<ExtractedDocument> {
 
   const normalized = normalizeExtractedText(result.text);
   if (normalized.length < 10) {
-    throw fileType === 'pdf'
-      ? new ExtractionError('SCANNED_PDF', '글자가 이미지로 되어 있어 텍스트를 찾지 못했어요. 직접 붙여넣어 주세요.')
-      : new ExtractionError('EMPTY_DOCX', '문서에서 글자를 찾지 못했어요. 직접 붙여넣어 주세요.');
+    if (fileType === 'pdf') {
+      throw new ExtractionError('SCANNED_PDF', '글자가 이미지로 되어 있어 텍스트를 찾지 못했어요. 직접 붙여넣어 주세요.');
+    }
+    if (fileType === 'docx') {
+      throw new ExtractionError('EMPTY_DOCX', '문서에서 글자를 찾지 못했어요. 직접 붙여넣어 주세요.');
+    }
+    throw new ExtractionError('BROKEN_FILE', '문서에서 글자를 찾지 못했어요. 직접 붙여넣어 주세요.');
   }
   if (normalized.length < MIN_TEXT_LENGTH) {
     throw new ExtractionError('TOO_SHORT', '자료로 쓰기에는 내용이 너무 짧아요. 직접 입력해 주세요.');
