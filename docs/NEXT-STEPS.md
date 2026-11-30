@@ -382,7 +382,7 @@ Cloud Monitoring P1 정책이 실제 장애 상황에서 알림을 보내는지 
 
 ### 검증 결과
 
-- `npm test`: 전체 단위 테스트 50개 통과 (HWP/HWPX fixture, 파일 나누기 포함)
+- `npm test`: 전체 단위 테스트 58개 통과 (HWP/HWPX fixture, 파일 나누기, 파일럿 리포트·CSV 포함)
 - `npx tsc --noEmit`: 통과
 - `npm --prefix functions run typecheck`: 통과
 - `npm run build:dev`: 통과 (HWP 동적 청크 약 449KB, 초기 번들에 미포함)
@@ -391,3 +391,8 @@ Cloud Monitoring P1 정책이 실제 장애 상황에서 알림을 보내는지 
   - dev: https://teaching-lab-factcheck-dev.web.app/
   - 운영: https://teaching-lab-factcheck.web.app/
 - P1 알림 실제 발화·이메일 수신 테스트, 4학년 학급 파일럿, 백업 복구 리허설은 여전히 운영 담당자·교사가 실제 환경에서 진행해야 합니다.
+
+### 다음 단계
+
+- 파일럿 우선 Phase 4 계획을 `docs/PHASE-4-PLAN.md`에 정리했습니다.
+- 1순위로 교사 CSV와 `npm run pilot:report` 파일럿 리포트 자동화를 구현했습니다.

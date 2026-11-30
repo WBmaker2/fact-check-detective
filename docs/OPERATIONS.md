@@ -323,6 +323,7 @@ gcloud firestore export gs://YOUR-OPS-BACKUP-BUCKET/factcheck/$(date +%F) \
 
 - [ ] `/admin/ops`에서 전일 요약과 주간 요약 확인
 - [ ] `npm run ops:report -- --days 2`로 전일 요약 확인
+- [ ] `npm run pilot:report -- --code <학급코드> --days 2`로 파일럿 성공 기준 확인
 - [ ] 완료율·평균 소요 시간이 40분 안에 있는지
 - [ ] AI 폴백·오류율이 10%를 넘지 않는지
 - [ ] 클라이언트 오류 상위 fingerprint와 P3 확인

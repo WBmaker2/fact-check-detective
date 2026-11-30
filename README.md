@@ -13,6 +13,7 @@
 - 구현 계획: [`docs/IMPLEMENTATION-PLAN.md`](./docs/IMPLEMENTATION-PLAN.md)
 - Phase 2 계획: [`docs/PHASE-2-PLAN.md`](./docs/PHASE-2-PLAN.md)
 - Phase 3 계획: [`docs/PHASE-3-PLAN.md`](./docs/PHASE-3-PLAN.md)
+- Phase 4 계획(파일럿 우선): [`docs/PHASE-4-PLAN.md`](./docs/PHASE-4-PLAN.md)
 - 다음 구현 단계: [`docs/NEXT-STEPS.md`](./docs/NEXT-STEPS.md)
 - 운영 모니터링: [`docs/OPERATIONS.md`](./docs/OPERATIONS.md)
 - 학급 파일럿 키트: [`docs/PILOT-KIT.md`](./docs/PILOT-KIT.md)
@@ -21,8 +22,8 @@
 ## 주요 기능
 
 - 학생: 학급 코드 입장, 이어하기 코드, 기사·자료 읽기, 글자 크기·읽어주기·낱말 도우미, 의심 표시, 근거 인용, 힌트, 제출, 수사 보고서
-- 교사: 학급 생성·수정·삭제, 기본 사건 4개, AI 사건 생성(주제/내 자료), PDF·DOCX·HWP·HWPX 텍스트 추출, 수정 에디터, 품질 검사, 공개, 대시보드, CSV, 교사 가이드, AI 사용량, 자료 라이브러리, 파일 나누기
-- 운영: 일일 운영 요약(`fcdOpsDaily`), 주간 운영 요약(`fcdOpsWeekly`), 15분 알림 점검(`fcdOpsAlertScan`), 관리자 운영 화면(`/admin/ops`), 교사 화면 AI 안정성·예산·화면 오류·정리 상태
+- 교사: 학급 생성·수정·삭제, 기본 사건 4개, AI 사건 생성(주제/내 자료), PDF·DOCX·HWP·HWPX 텍스트 추출, 수정 에디터, 품질 검사, 공개, 대시보드, 파일럿 CSV, 교사 가이드, AI 사용량, 자료 라이브러리, 파일 나누기
+- 운영: 일일 운영 요약(`fcdOpsDaily`), 주간 운영 요약(`fcdOpsWeekly`), 15분 알림 점검(`fcdOpsAlertScan`), 관리자 운영 화면(`/admin/ops`), 학급 파일럿 리포트(`npm run pilot:report`), 교사 화면 AI 안정성·예산·화면 오류·정리 상태
 
 ## 핵심 원칙
 
@@ -131,6 +132,7 @@ npm run build:dev
 - Firestore 규칙 확인: 학생은 `fcCaseAnswers`를 읽을 수 없고, `fcCaseSessions` 쓰기는 Functions만 가능합니다.
 - 보존: 매일 03:00(KST)에 30일 지난 수사 기록과 90일 지난 AI 사용량을 자동 삭제합니다. 교사는 학생 기록 화면에서 개별 기록을 즉시 삭제할 수 있습니다.
 - 운영 리포트: `npm run ops:report -- --project teaching-lab-wbmaker2 --days 7` (`gcloud auth application-default login` 필요)
+- 파일럿 리포트: `npm run pilot:report -- --code <학급코드> --days 14 --out pilot-report.md` — 완료율, 소요 시간, recall·precision·evidence, quoteFound, AI 폴백을 성공 기준과 비교합니다.
 - 관리자 운영 화면: 교사 계정 중 `ADMIN_EMAILS`에 등록된 관리자만 `/admin/ops`에서 최근 7일 일일 요약, 주간 요약, P3 fingerprint, 알림 이력을 봅니다.
 - 파일 원본은 Firebase Storage에 저장하지 않습니다. PDF·DOCX·HWP·HWPX는 브라우저에서 텍스트만 추출하고, 교사 확인 뒤 `teacherSources`로 전송합니다. 자료 라이브러리에는 본문 텍스트만 저장됩니다.
 
@@ -148,7 +150,7 @@ functions/           Firebase Functions v2
   src/ops/           일일·주간 운영 요약, 알림 점검
   src/maintenance/   보존 기간 정리
 e2e/                 Playwright 파일 업로드 E2E
-scripts/             에뮬레이터 시드, E2E 실행, 운영 리포트
+scripts/             에뮬레이터 시드, E2E 실행, 운영·파일럿 리포트
 docs/                구현·운영·파일럿 계획, 업데이트 내역
 ```
 

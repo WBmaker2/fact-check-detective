@@ -15,6 +15,7 @@
     "emulators": "firebase emulators:start --only auth,firestore,functions,hosting --project teaching-lab-wbmaker2-dev",
     "seed:emulator": "node scripts/seed-emulator.mjs",
     "ops:report": "node scripts/ops-report.mjs",
+    "pilot:report": "tsx scripts/pilot-report.ts",
     "functions:build": "npm --prefix functions run build",
     "functions:typecheck": "npm --prefix functions run typecheck",
     "test": "vitest run",
@@ -44,6 +45,7 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.3.0",
     "firebase-admin": "^14.5.1",
+    "tsx": "^4.23.15",
     "typescript": "~5.9.3",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"

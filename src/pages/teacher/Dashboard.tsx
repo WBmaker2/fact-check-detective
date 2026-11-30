@@ -16,6 +16,7 @@ import { AppError, toAppError } from '../../lib/errors';
 import { GRADE_LABEL } from '../../lib/format';
 import { timeLabel } from '../../lib/profile';
 import { dateForFile, downloadCsv, toCsv } from '../../lib/csv';
+import { PILOT_CSV_COLUMNS, pilotCsvRow } from '../../lib/pilotCsv';
 import type {
   CaseSession,
   ClassroomInfo,
@@ -129,39 +130,12 @@ export function TeacherDashboard() {
   function exportSessions() {
     const rows = [...sessions]
       .sort((a, b) => String(b.submittedAt ?? b.startedAt ?? '').localeCompare(String(a.submittedAt ?? a.startedAt ?? '')))
-      .map((session) => {
-        const factCase = cases.find((item) => item.id === session.caseId);
-        return {
-          student: session.studentLabel,
-          caseNumber: factCase?.caseNumber ?? session.report?.caseNumber ?? '',
-          caseTitle: factCase?.title ?? '',
-          status: session.status === 'report' ? '제출 완료' : '수사 중',
-          submittedAt: timeLabel(session.submittedAt),
-          rank: session.report?.rank ?? session.scores?.rank ?? '',
-          total: session.scores?.total ?? '',
-          caught: session.report?.caught.length ?? 0,
-          missed: session.report?.missed.length ?? 0,
-          falseAlarms: session.report?.falseAlarms.length ?? 0,
-          hints: session.hintsUsed,
-        };
-      });
+      .map((session) => pilotCsvRow(session, cases.find((item) => item.id === session.caseId)));
     if (rows.length === 0) {
       setError(new AppError({ code: 'INVALID_INPUT', message: '내보낼 학생 기록이 아직 없어요.' }));
       return;
     }
-    const csv = toCsv(rows, [
-      { key: 'student', label: '별명' },
-      { key: 'caseNumber', label: '사건 번호' },
-      { key: 'caseTitle', label: '사건 제목' },
-      { key: 'status', label: '상태' },
-      { key: 'submittedAt', label: '제출 시각' },
-      { key: 'rank', label: '등급' },
-      { key: 'total', label: '총점' },
-      { key: 'caught', label: '잡은 오류' },
-      { key: 'missed', label: '놓친 오류' },
-      { key: 'falseAlarms', label: '헛짚은 주장' },
-      { key: 'hints', label: '힌트 사용' },
-    ]);
+    const csv = toCsv(rows, PILOT_CSV_COLUMNS);
     downloadCsv(`팩트체크-수사기록-${dateForFile()}.csv`, csv);
   }
 

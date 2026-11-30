@@ -222,15 +222,22 @@
 
 ## 10. 분석과 보고서 목차
 
-1. `fcCaseSessions`를 CSV로 내려받아 학급 전체·개인별 결과를 정리합니다.
-2. 사건 1과 사건 2의 recall/precision/evidence 변화를 비교합니다.
-3. `fcAiEvents`에서 폴백·오류, `fcClientErrors`에서 기술 이슈를 확인합니다.
-4. 교사·학생 인터뷰를 주제별로 묶습니다.
-5. 결론을 셋 중 하나로 냅니다.
+1. `fcCaseSessions`를 CSV로 내려받아 학급 전체·개인별 결과를 정리합니다. CSV에는 소요 시간, recall·precision·evidence, quoteFound가 포함됩니다.
+2. 아래 명령으로 학급 단위 파일럿 리포트를 만듭니다.
+   ```bash
+   npm run pilot:report -- --code <학급코드> --days 14 --out pilot-report.md
+   ```
+   - `--json`을 붙이면 원본 JSON, `--markdown`은 Markdown 출력입니다.
+   - 완료율·평균 소요 시간·recall·precision·quoteFound·AI 폴백을 성공 기준과 비교해 보여 줍니다.
+   - 기술 차단·안전 사고·교사 재사용 의향은 수동 확인입니다.
+3. 사건 1과 사건 2의 recall/precision/evidence 변화를 비교합니다.
+4. `fcAiEvents`에서 폴백·오류, `fcClientErrors`에서 기술 이슈를 확인합니다.
+5. 교사·학생 인터뷰를 주제별로 묶습니다.
+6. 결론을 셋 중 하나로 냅니다.
    - 운영 유지 가능
    - 조건부 운영(특정 기능 보완)
    - 추가 파일럿 필요
-6. 개선 항목을 `must / should / later`로 나눕니다.
+7. 개선 항목을 `must / should / later`로 나눕니다.
 
 ### 보고서 목차
 
