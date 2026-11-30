@@ -16,6 +16,8 @@ import type {
   CaseQualityResponse,
   CaseReviewGetRequest,
   CaseReviewGetResponse,
+  CaseUpdateRequest,
+  CaseUpdateResponse,
   CaseSaveFlagsRequest,
   CaseSaveFlagsResponse,
   CaseStartRequest,
@@ -24,8 +26,17 @@ import type {
   CaseSubmitResponse,
   ClassroomCreateRequest,
   ClassroomCreateResponse,
+  ClassroomUpdateRequest,
+  ClassroomUpdateResponse,
+  ClientErrorReportRequest,
+  ClientErrorReportResponse,
+  DeleteClassroomRequest,
+  DeleteClassroomResponse,
+  IssueRejoinCodeResponse,
   JoinClassRequest,
   JoinClassResponse,
+  RejoinWithCodeRequest,
+  RejoinWithCodeResponse,
   TeacherSignInResponse,
   UsageSummaryResponse,
 } from '../../shared/contracts/case';
@@ -43,10 +54,20 @@ async function call<Request, Response>(name: string, data: Request, timeout: num
 
 export const api = {
   joinClass: (data: JoinClassRequest) => call<JoinClassRequest, JoinClassResponse>('fcdJoinClass', data, 20_000),
+  issueRejoinCode: () =>
+    call<Record<string, never>, IssueRejoinCodeResponse>('fcdIssueRejoinCode', {}, 20_000),
+  rejoinWithCode: (data: RejoinWithCodeRequest) =>
+    call<RejoinWithCodeRequest, RejoinWithCodeResponse>('fcdRejoinWithCode', data, 20_000),
   teacherSignIn: () =>
     call<Record<string, never>, TeacherSignInResponse>('fcdTeacherSignIn', {}, 20_000),
   classroomCreate: (data: ClassroomCreateRequest) =>
     call<ClassroomCreateRequest, ClassroomCreateResponse>('fcdClassroomCreate', data, 30_000),
+  classroomUpdate: (data: ClassroomUpdateRequest) =>
+    call<ClassroomUpdateRequest, ClassroomUpdateResponse>('fcdClassroomUpdate', data, 20_000),
+  deleteClassroom: (data: DeleteClassroomRequest) =>
+    call<DeleteClassroomRequest, DeleteClassroomResponse>('fcdDeleteClassroom', data, 120_000),
+  logClientError: (data: ClientErrorReportRequest) =>
+    call<ClientErrorReportRequest, ClientErrorReportResponse>('fcdLogClientError', data, 10_000),
   caseStart: (data: CaseStartRequest) =>
     call<CaseStartRequest, CaseStartResponse>('fcdCaseStart', data, 30_000),
   caseSaveFlags: (data: CaseSaveFlagsRequest) =>
@@ -61,6 +82,8 @@ export const api = {
     call<CaseQualityRequest, CaseQualityResponse>('fcdCaseQuality', data, 100_000),
   caseReviewGet: (data: CaseReviewGetRequest) =>
     call<CaseReviewGetRequest, CaseReviewGetResponse>('fcdCaseReviewGet', data, 20_000),
+  caseUpdate: (data: CaseUpdateRequest) =>
+    call<CaseUpdateRequest, CaseUpdateResponse>('fcdCaseUpdate', data, 30_000),
   casePublish: (data: CasePublishRequest) =>
     call<CasePublishRequest, CasePublishResponse>('fcdCasePublish', data, 20_000),
   caseClone: (data: CaseCloneRequest) =>

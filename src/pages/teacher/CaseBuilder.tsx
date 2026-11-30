@@ -9,8 +9,19 @@ import { Tag } from '../../components/ui/Tag';
 import { useAuth } from '../../app/providers';
 import { api } from '../../lib/functions';
 import { AppError, toAppError } from '../../lib/errors';
-import { errorTypesForGrade, type Difficulty, type ErrorType, type GradeBand } from '../../../shared/contracts/case';
-import { GRADE_LABEL } from '../../lib/format';
+import { errorTypesForGrade, type Difficulty, type ErrorType, type GradeBand, type TeacherSourceInput } from '../../../shared/contracts/case';
+import { GRADE_LABEL, SOURCE_TYPE_LABEL } from '../../lib/format';
+
+function emptySource(): TeacherSourceInput {
+  return {
+    type: 'notice',
+    title: '',
+    publisher: '',
+    date: '2026-11-01',
+    reliability: 'primary',
+    body: '',
+  };
+}
 
 const TOPIC_EXAMPLES = [
   '우리 학교 급식이 바뀌었다',
@@ -46,6 +57,9 @@ export function CaseBuilder() {
   const initialGrade: GradeBand = queryGrade === 4 || queryGrade === 6 ? queryGrade : 5;
   const initial = defaultsForGrade(initialGrade);
 
+  const [mode, setMode] = useState<'topic' | 'sources'>('topic');
+  const [teacherSources, setTeacherSources] = useState<TeacherSourceInput[]>([emptySource(), emptySource(), emptySource()]);
+  const [rightsConfirmed, setRightsConfirmed] = useState(false);
   const [topic, setTopic] = useState(searchParams.get('topic') ?? '');
   const [grade, setGrade] = useState<GradeBand>(initialGrade);
   const [difficulty, setDifficulty] = useState<Difficulty>(initial.difficulty);
@@ -74,6 +88,20 @@ export function CaseBuilder() {
     });
   }
 
+  function updateSource(index: number, patch: Partial<TeacherSourceInput>) {
+    setTeacherSources((current) =>
+      current.map((source, sourceIndex) => (sourceIndex === index ? { ...source, ...patch } : source)),
+    );
+  }
+
+  function addSource() {
+    setTeacherSources((current) => (current.length >= 5 ? current : [...current, emptySource()]));
+  }
+
+  function removeSource(index: number) {
+    setTeacherSources((current) => (current.length <= 2 ? current : current.filter((_source, sourceIndex) => sourceIndex !== index)));
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
@@ -85,14 +113,33 @@ export function CaseBuilder() {
       setError(new AppError({ code: 'INVALID_INPUT', message: '오류 유형을 2가지 이상 골라 주세요.' }));
       return;
     }
+    if (mode === 'sources') {
+      if (teacherSources.length < 2) {
+        setError(new AppError({ code: 'INVALID_INPUT', message: '자료를 2개 이상 넣어 주세요.' }));
+        return;
+      }
+      const invalid = teacherSources.find(
+        (source) => !source.title.trim() || !source.publisher.trim() || source.body.trim().length < 40,
+      );
+      if (invalid) {
+        setError(new AppError({ code: 'INVALID_INPUT', message: '자료마다 제목·발행처와 40자 이상의 본문을 넣어 주세요.' }));
+        return;
+      }
+      if (!rightsConfirmed) {
+        setError(new AppError({ code: 'INVALID_INPUT', message: '자료 사용 권한과 개인정보 확인에 동의해 주세요.' }));
+        return;
+      }
+    }
     setSubmitting(true);
     try {
       const result = await api.caseGenerate({
+        mode,
         topic: topic.trim(),
         grade,
         difficulty,
-        sourceCount,
+        sourceCount: mode === 'sources' ? (teacherSources.length as 2 | 3 | 4 | 5) : sourceCount,
         errorTypes,
+        ...(mode === 'sources' ? { teacherSources } : {}),
       });
       navigate(`/teacher/cases/${result.caseId}`, { replace: true });
     } catch (caught) {
@@ -103,6 +150,7 @@ export function CaseBuilder() {
   }
 
   const options = errorTypesForGrade(grade);
+  const visibleSourceCount = mode === 'sources' ? teacherSources.length : sourceCount;
 
   return (
     <SiteShell>
@@ -123,8 +171,21 @@ export function CaseBuilder() {
         <div className="builder-grid">
           <PaperCard className="builder-card">
             <form className="stack" onSubmit={handleSubmit}>
+              <div className="builder-mode-tabs" role="tablist" aria-label="사건 만들기 방식">
+                <button type="button" role="tab" aria-selected={mode === 'topic'} className={mode === 'topic' ? 'is-active' : ''} onClick={() => setMode('topic')}>
+                  <Icon name="sparkle" width={17} height={17} /> 주제로 만들기
+                </button>
+                <button type="button" role="tab" aria-selected={mode === 'sources'} className={mode === 'sources' ? 'is-active' : ''} onClick={() => setMode('sources')}>
+                  <Icon name="upload" width={17} height={17} /> 내 자료로 만들기
+                </button>
+              </div>
+              <p className="tiny muted">
+                {mode === 'topic'
+                  ? '주제만 정하면 AI가 가상의 기사·자료·답안 키를 만듭니다.'
+                  : '교사가 붙여넣은 자료만 사용해 기사와 답안 키를 만듭니다. 파일 첨부는 다음 단계에서 지원해요.'}
+              </p>
               <div className="field">
-                <label htmlFor="topic">주제</label>
+                <label htmlFor="topic">{mode === 'sources' ? '수업 주제' : '주제'}</label>
                 <input
                   id="topic"
                   className="input"
@@ -136,13 +197,15 @@ export function CaseBuilder() {
                 />
                 <span className="field__hint">실제 인물·단체·정치·종교·의료 소재는 사용할 수 없어요.</span>
               </div>
-              <div className="topic-chips">
-                {TOPIC_EXAMPLES.map((example) => (
-                  <button key={example} type="button" className="chip" onClick={() => setTopic(example)}>
-                    {example}
-                  </button>
-                ))}
-              </div>
+              {mode === 'topic' ? (
+                <div className="topic-chips">
+                  {TOPIC_EXAMPLES.map((example) => (
+                    <button key={example} type="button" className="chip" onClick={() => setTopic(example)}>
+                      {example}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
 
               <div className="field">
                 <label>학년</label>
@@ -161,22 +224,66 @@ export function CaseBuilder() {
                 </div>
               </div>
 
-              <div className="field">
-                <label>자료 수</label>
-                <div className="segmented">
-                  {([3, 4, 5] as const).map((count) => (
-                    <button
-                      key={count}
-                      type="button"
-                      className={sourceCount === count ? 'is-active' : ''}
-                      onClick={() => setSourceCount(count)}
-                      disabled={grade === 4 && count !== 3}
-                    >
-                      {count}개
-                    </button>
-                  ))}
+              {mode === 'topic' ? (
+                <div className="field">
+                  <label>자료 수</label>
+                  <div className="segmented">
+                    {([3, 4, 5] as const).map((count) => (
+                      <button
+                        key={count}
+                        type="button"
+                        className={sourceCount === count ? 'is-active' : ''}
+                        onClick={() => setSourceCount(count)}
+                        disabled={grade === 4 && count !== 3}
+                      >
+                        {count}개
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="field">
+                  <div className="row row--between">
+                    <label>내 자료 {teacherSources.length}개</label>
+                    <button type="button" className="btn btn--sm btn--outline" onClick={addSource} disabled={teacherSources.length >= 5}>
+                      <Icon name="plus" width={15} height={15} /> 자료 추가
+                    </button>
+                  </div>
+                  <div className="source-builder">
+                    {teacherSources.map((source, index) => (
+                      <div key={index} className="source-builder__item">
+                        <div className="row row--between">
+                          <strong>자료 {index + 1} <span className="mono">s{index + 1}</span></strong>
+                          <button type="button" className="link-button" onClick={() => removeSource(index)} disabled={teacherSources.length <= 2}>삭제</button>
+                        </div>
+                        <div className="editor-fields editor-fields--three">
+                          <label className="field">
+                            <span>유형</span>
+                            <select className="input" value={source.type} onChange={(event) => updateSource(index, { type: event.target.value as TeacherSourceInput['type'] })}>
+                              {Object.entries(SOURCE_TYPE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                            </select>
+                          </label>
+                          <label className="field"><span>발행처</span><input className="input" value={source.publisher} onChange={(event) => updateSource(index, { publisher: event.target.value })} placeholder="예: 한별초등학교 도서관" /></label>
+                          <label className="field"><span>날짜</span><input className="input" value={source.date} onChange={(event) => updateSource(index, { date: event.target.value })} placeholder="2026-11-01" /></label>
+                        </div>
+                        <label className="field"><span>제목</span><input className="input" value={source.title} onChange={(event) => updateSource(index, { title: event.target.value })} placeholder="예: 도서관 대출 규칙 변경 안내" /></label>
+                        <label className="field"><span>본문</span><textarea className="textarea" rows={5} value={source.body} onChange={(event) => updateSource(index, { body: event.target.value })} placeholder="자료 본문을 그대로 붙여넣어 주세요." /></label>
+                        <label className="field"><span>신뢰도</span>
+                          <select className="input" value={source.reliability} onChange={(event) => updateSource(index, { reliability: event.target.value as TeacherSourceInput['reliability'] })}>
+                            <option value="primary">1차 자료</option>
+                            <option value="secondary">2차 자료</option>
+                            <option value="opinion">의견 자료</option>
+                          </select>
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                  <label className="consent-check">
+                    <input type="checkbox" checked={rightsConfirmed} onChange={(event) => setRightsConfirmed(event.target.checked)} />
+                    <span>이 자료를 수업에 사용할 권한이 있고, 학생 개인정보나 실제 인물의 민감 정보가 없음을 확인했어요.</span>
+                  </label>
+                </div>
+              )}
 
               <div className="field">
                 <label>오류 유형</label>
@@ -227,14 +334,18 @@ export function CaseBuilder() {
               <div className="builder-summary">
                 <Icon name="sparkle" width={20} height={20} />
                 <p>
-                  <strong>{GRADE_LABEL[grade]} · 자료 {sourceCount}개 · 오류 유형 {errorTypes.length}가지</strong>
+                  <strong>{GRADE_LABEL[grade]} · 자료 {visibleSourceCount}개 · 오류 유형 {errorTypes.length}가지</strong>
                   <br />
                   AI가 초안을 만든 뒤 서버가 인용문·근거를 검사하고, 교사 검토 화면으로 이동해요.
                 </p>
               </div>
 
               <StickerButton type="submit" size="lg" block pulse loading={submitting} iconAfter="sparkle">
-                {submitting ? 'AI가 사건을 쓰는 중…' : 'AI로 사건 초안 만들기'}
+                {submitting
+                  ? 'AI가 사건을 쓰는 중…'
+                  : mode === 'sources'
+                    ? '내 자료로 사건 초안 만들기'
+                    : 'AI로 사건 초안 만들기'}
               </StickerButton>
               {submitting ? (
                 <p className="tiny muted center-text">보통 30초~2분 걸려요. 화면을 닫지 마세요.</p>
@@ -258,8 +369,7 @@ export function CaseBuilder() {
                 <strong className="small">자료 업로드 모드</strong>
               </div>
               <p className="tiny muted">
-                교사가 자료를 올리고 기사를 만드는 B 모드는 파일럿 이후에 열 예정이에요.
-                지금은 주제로 만드는 A 모드만 지원합니다.
+                자료 본문을 붙여넣고 기사를 만드는 B 모드가 열렸어요. 파일 업로드와 텍스트 추출은 다음 단계에서 지원합니다.
               </p>
             </PaperCard>
             <PaperCard className="builder-aside__note">

@@ -15,6 +15,7 @@ import { buildQualityMessages } from '../ai/prompts';
 import { aiQualitySchema, type AiQuality } from '../ai/schemas';
 import type { CaseQuality, CaseQualityResponse } from '../../../shared/contracts/case';
 import { db } from '../shared/firebase';
+import { recordAiEvent } from '../shared/aiEvents';
 
 function mergeQuality(local: CaseQuality, ai: AiQuality): CaseQuality {
   const flags = [...local.flags];
@@ -80,6 +81,7 @@ export const fcdCaseQuality = onCall(
 
       let quality = local;
       if (!isMockMode()) {
+        const aiStartedAt = Date.now();
         try {
           await checkDailyQuota(profile.uid, 'teacher');
           await checkBudget();
@@ -100,8 +102,23 @@ export const fcdCaseQuality = onCall(
             deadlineAt: Date.now() + 65_000,
           });
           quality = mergeQuality(local, ai);
+          await recordAiEvent({
+            uid: profile.uid,
+            classroomId: profile.classroomId ?? undefined,
+            feature: 'case_quality',
+            outcome: 'success',
+            durationMs: Date.now() - aiStartedAt,
+          });
         } catch {
           quality = local;
+          await recordAiEvent({
+            uid: profile.uid,
+            classroomId: profile.classroomId ?? undefined,
+            feature: 'case_quality',
+            outcome: 'fallback',
+            code: 'AI_QUALITY_FALLBACK',
+            durationMs: Date.now() - aiStartedAt,
+          });
         }
       }
 

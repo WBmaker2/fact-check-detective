@@ -3,6 +3,7 @@ import { aiEvaluationSchema, type AiEvaluation } from '../ai/schemas';
 import { callStructured } from '../ai/parse';
 import { isMockMode } from '../ai/opencode';
 import { checkBudget, checkDailyQuota } from '../shared/usage';
+import { recordAiEvent } from '../shared/aiEvents';
 import type {
   CaseAnswerKey,
   CaseSource,
@@ -25,10 +26,11 @@ export async function evaluateFlagsWithAi(args: {
   flags: StudentFlag[];
 }): Promise<AiEvaluation | null> {
   if (isMockMode()) return null;
+  const startedAt = Date.now();
   try {
     await checkDailyQuota(args.uid, 'student');
     await checkBudget();
-    return await callStructured({
+    const result = await callStructured({
       schema: aiEvaluationSchema,
       messages: buildEvaluateMessages(args.factCase, args.sources, args.answerKey, args.flags),
       sessionId: `evaluate-${args.sessionId}`,
@@ -44,6 +46,14 @@ export async function evaluateFlagsWithAi(args: {
       },
       deadlineAt: Date.now() + 35_000,
     });
+    await recordAiEvent({
+      uid: args.uid,
+      classroomId: args.classroomId,
+      feature: 'case_evaluate',
+      outcome: 'success',
+      durationMs: Date.now() - startedAt,
+    });
+    return result;
   } catch (error) {
     console.log(
       JSON.stringify({
@@ -53,6 +63,14 @@ export async function evaluateFlagsWithAi(args: {
         message: error instanceof Error ? error.message : 'unknown',
       }),
     );
+    await recordAiEvent({
+      uid: args.uid,
+      classroomId: args.classroomId,
+      feature: 'case_evaluate',
+      outcome: 'fallback',
+      code: 'AI_EVALUATION_FALLBACK',
+      durationMs: Date.now() - startedAt,
+    });
     return null;
   }
 }

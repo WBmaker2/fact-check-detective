@@ -10,9 +10,10 @@ import { failCallable } from '../shared/callable';
 import { allocateCaseNumber } from '../shared/caseStore';
 import { checkBudget, checkDailyQuota } from '../shared/usage';
 import { buildLocalQuality, isAllowedTopic } from '../shared/safety';
+import { recordAiEvent } from '../shared/aiEvents';
 import { isMockMode } from '../ai/opencode';
 import { callStructured } from '../ai/parse';
-import { buildGenerateMessages } from '../ai/prompts';
+import { buildGenerateFromSourcesMessages, buildGenerateMessages } from '../ai/prompts';
 import { generatedDraftSchema, type GeneratedDraft } from '../ai/schemas';
 import { mockGenerateDraft } from '../ai/mock';
 import { GRADE_ERROR_TYPES, type CaseAnswerKey, type CaseGenerateRequest, type FactCase } from '../../../shared/contracts/case';
@@ -25,8 +26,8 @@ function assertGradeInput(input: CaseGenerateRequest): void {
       throw appError('INVALID_INPUT', `${input.grade}학년에서는 ${type} 유형을 쓸 수 없어요.`);
     }
   }
-  if (input.grade === 4 && input.sourceCount !== 3) {
-    throw appError('INVALID_INPUT', '4학년 사건은 자료 3개로 만들어 주세요.');
+  if (input.mode !== 'sources' && input.grade === 4 && input.sourceCount !== 3) {
+    throw appError('INVALID_INPUT', '4학년 주제 사건은 자료 3개로 만들어 주세요.');
   }
 }
 
@@ -48,34 +49,76 @@ export const fcdCaseGenerate = onCall(
         throw appError('INVALID_INPUT', '이 주제는 수업용으로 만들 수 없어요. 다른 주제를 골라 주세요.', requestId);
       }
 
+      const isSourcesMode = input.mode === 'sources';
+      if (isSourcesMode && (!input.teacherSources || input.teacherSources.length < 2)) {
+        throw appError('INVALID_INPUT', '자료를 2개 이상 넣어 주세요.', requestId);
+      }
+      if (isSourcesMode && isMockMode()) {
+        throw appError('AI_UNAVAILABLE', '내 자료로 만들기는 실제 AI 연결이 필요해요.', requestId);
+      }
+
       await checkDailyQuota(profile.uid, 'teacher');
       await checkBudget();
 
       let draft: GeneratedDraft;
+      const aiStartedAt = Date.now();
       if (isMockMode()) {
         draft = mockGenerateDraft(input);
       } else {
-        draft = await callStructured({
-          schema: generatedDraftSchema,
-          messages: buildGenerateMessages(input),
-          sessionId: `generate-${profile.uid}-${Date.now()}`,
-          requestId,
-          effort: 'none',
-          temperature: 0.7,
-          maxTokens: 8000,
-          usageContext: {
+        try {
+          draft = await callStructured({
+            schema: generatedDraftSchema,
+            messages: isSourcesMode
+              ? buildGenerateFromSourcesMessages({
+                  topic: input.topic,
+                  grade: input.grade,
+                  difficulty: input.difficulty,
+                  errorTypes: input.errorTypes,
+                  teacherSources: input.teacherSources ?? [],
+                })
+              : buildGenerateMessages(input),
+            sessionId: `generate-${profile.uid}-${Date.now()}`,
+            requestId,
+            effort: 'none',
+            temperature: 0.7,
+            maxTokens: 8000,
+            usageContext: {
+              uid: profile.uid,
+              kind: 'teacher',
+              feature: isSourcesMode ? 'case_generate_sources' : 'case_generate',
+              classroomId: profile.classroomId,
+            },
+            deadlineAt: Date.now() + 100_000,
+          });
+          await recordAiEvent({
             uid: profile.uid,
-            kind: 'teacher',
-            feature: 'case_generate',
             classroomId: profile.classroomId,
-          },
-          deadlineAt: Date.now() + 100_000,
-        });
+            feature: isSourcesMode ? 'case_generate_sources' : 'case_generate',
+            outcome: 'success',
+            durationMs: Date.now() - aiStartedAt,
+          });
+        } catch (error) {
+          await recordAiEvent({
+            uid: profile.uid,
+            classroomId: profile.classroomId,
+            feature: isSourcesMode ? 'case_generate_sources' : 'case_generate',
+            outcome: 'error',
+            code: 'AI_GENERATE_FAILED',
+            durationMs: Date.now() - aiStartedAt,
+          });
+          throw error;
+        }
       }
 
       const caseRef = db.collection('fcCases').doc();
       const caseNumber = await allocateCaseNumber(profile.classroomId);
-      const sources = draft.sources.map((source) => ({ ...source, origin: 'ai' as const }));
+      const sources = isSourcesMode
+        ? (input.teacherSources ?? []).map((source, index) => ({
+            ...source,
+            id: `s${index + 1}`,
+            origin: 'teacher' as const,
+          }))
+        : draft.sources.map((source) => ({ ...source, origin: 'ai' as const }));
       const factCase: FactCase = {
         id: caseRef.id,
         caseNumber,
@@ -93,7 +136,7 @@ export const fcdCaseGenerate = onCall(
         estimatedMinutes: draft.case.estimatedMinutes,
         status: 'review',
         fictional: true,
-        promptVersion: 'case.generate.v1',
+        promptVersion: isSourcesMode ? 'case.generate.sources.v1' : 'case.generate.v1',
       };
 
       const answerKey: CaseAnswerKey = {
@@ -107,7 +150,7 @@ export const fcdCaseGenerate = onCall(
           suggestedEdits: [],
           verdict: 'review',
         },
-        promptVersion: 'case.generate.v1',
+        promptVersion: factCase.promptVersion,
       };
 
       const baseValidation = validateCaseBundle(factCase, sources, answerKey);

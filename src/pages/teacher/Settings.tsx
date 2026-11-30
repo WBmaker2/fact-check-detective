@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { SiteShell } from '../../components/layout/SiteShell';
 import { Alert } from '../../components/ui/Alert';
 import { Icon } from '../../components/ui/Icon';
+import { Modal } from '../../components/ui/Modal';
 import { PaperCard } from '../../components/ui/PaperCard';
+import { StickerButton } from '../../components/ui/StickerButton';
 import { Tag } from '../../components/ui/Tag';
 import { UpdateLogModal } from '../../components/ui/UpdateLogModal';
 import { useAuth } from '../../app/providers';
 import { db } from '../../lib/firebase';
 import { api } from '../../lib/functions';
+import { AppError, toAppError } from '../../lib/errors';
 import { GRADE_LABEL } from '../../lib/format';
 import type { ClassroomInfo, GradeBand, UsageSummaryResponse } from '../../../shared/contracts/case';
 
@@ -19,13 +22,20 @@ interface ClassroomDoc extends ClassroomInfo {
 }
 
 export function TeacherSettings() {
-  const { profile, signOutUser } = useAuth();
+  const { profile, refreshProfile, signOutUser } = useAuth();
   const navigate = useNavigate();
   const [classroom, setClassroom] = useState<ClassroomDoc | null>(null);
   const [usage, setUsage] = useState<UsageSummaryResponse | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [logOpen, setLogOpen] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editGrade, setEditGrade] = useState<GradeBand>(5);
+  const [savingClass, setSavingClass] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteCode, setDeleteCode] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<AppError | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -34,7 +44,10 @@ export function TeacherSettings() {
       try {
         const snap = await getDoc(doc(db, 'fcClassrooms', profile.classroomId));
         if (active && snap.exists()) {
-          setClassroom({ id: snap.id, ...(snap.data() as Omit<ClassroomDoc, 'id'>) });
+          const next = { id: snap.id, ...(snap.data() as Omit<ClassroomDoc, 'id'>) };
+          setClassroom(next);
+          setEditName(next.name);
+          setEditGrade(next.grade);
         }
         const summary = await api.usageSummary();
         if (active) setUsage(summary);
@@ -60,6 +73,43 @@ export function TeacherSettings() {
       setNotice(`${label}을 복사했어요.`);
     } catch {
       setNotice('복사하지 못했어요. 길게 눌러 선택해 주세요.');
+    }
+  }
+
+  async function saveClassroom(event: FormEvent) {
+    event.preventDefault();
+    if (editName.trim().length < 2) {
+      setNotice('학급 이름을 2글자 이상 적어 주세요.');
+      return;
+    }
+    setSavingClass(true);
+    try {
+      const result = await api.classroomUpdate({ name: editName.trim(), grade: editGrade });
+      setClassroom((current) => (current ? { ...current, ...result.classroom } : current));
+      setEditName(result.classroom.name);
+      setEditGrade(result.classroom.grade);
+      await refreshProfile();
+      setNotice('학급 정보를 저장했어요.');
+    } catch (caught) {
+      setNotice(toAppError(caught).message);
+    } finally {
+      setSavingClass(false);
+    }
+  }
+
+  async function deleteClassroom() {
+    if (!classroom) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await api.deleteClassroom({ confirmCode: deleteCode.trim().toUpperCase() });
+      setDeleteOpen(false);
+      await refreshProfile();
+      navigate('/teacher', { replace: true });
+    } catch (caught) {
+      setDeleteError(toAppError(caught));
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -106,7 +156,34 @@ export function TeacherSettings() {
                 <Icon name="folder" width={17} height={17} /> 사건 파일 관리
               </Link>
             </div>
-            <p className="tiny muted">학급 이름·학년 변경은 다음 업데이트에서 열릴 예정이에요.</p>
+            <Link to="/teacher/guide" className="btn btn--sm btn--outline">
+              <Icon name="book" width={16} height={16} /> 교사 가이드
+            </Link>
+          </PaperCard>
+
+          <PaperCard className="settings-card">
+            <span className="eyebrow">CLASS PROFILE</span>
+            <h2>학급 정보 수정</h2>
+            <form className="stack" onSubmit={saveClassroom}>
+              <label className="field">
+                <span>학급 이름</span>
+                <input className="input" value={editName} onChange={(event) => setEditName(event.target.value)} maxLength={30} />
+              </label>
+              <div className="field">
+                <span>학급 학년</span>
+                <div className="segmented">
+                  {([4, 5, 6] as GradeBand[]).map((grade) => (
+                    <button key={grade} type="button" className={editGrade === grade ? 'is-active' : ''} onClick={() => setEditGrade(grade)}>
+                      {GRADE_LABEL[grade]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <StickerButton type="submit" variant="outline" loading={savingClass} iconAfter="check">
+                학급 정보 저장
+              </StickerButton>
+            </form>
+            <p className="tiny muted">학년을 바꿔도 기존 사건과 학생 기록은 그대로 남아요.</p>
           </PaperCard>
 
           <PaperCard className="settings-card">
@@ -135,8 +212,31 @@ export function TeacherSettings() {
                 <strong>${(usage?.month.costUsd ?? 0).toFixed(2)}</strong>
               </div>
             </div>
+            <div className="budget-row">
+              <div className="row row--between">
+                <span className="tiny muted">월 예산</span>
+                <span className="tiny"><strong>${(usage?.budget.usedUsd ?? 0).toFixed(2)}</strong> / ${(usage?.budget.limitUsd ?? 40).toFixed(0)}</span>
+              </div>
+              <div className={`budget-track${(usage?.budget.ratio ?? 0) >= 0.8 ? ' is-warning' : ''}`}>
+                <span style={{ width: `${Math.round((usage?.budget.ratio ?? 0) * 100)}%` }} />
+              </div>
+              {(usage?.budget.ratio ?? 0) >= 0.8 ? <p className="tiny budget-warning">예산의 80%를 넘었어요. 이번 달 AI 사용량을 확인해 주세요.</p> : null}
+            </div>
+            <div className="ai-health">
+              <div className="row row--between">
+                <span className="tiny muted">최근 7일 AI 안정성</span>
+                <Tag tone={(usage?.aiHealth.fallbackRate ?? 0) >= 20 ? 'sun' : 'teal'}>
+                  폴백·오류 {usage?.aiHealth.fallbackRate ?? 0}%
+                </Tag>
+              </div>
+              <div className="ai-health__grid">
+                <span>성공 <strong>{usage?.aiHealth.success ?? 0}</strong></span>
+                <span>폴백 <strong>{usage?.aiHealth.fallback ?? 0}</strong></span>
+                <span>오류 <strong>{usage?.aiHealth.error ?? 0}</strong></span>
+              </div>
+            </div>
             <p className="tiny muted">
-              AI 키는 브라우저에 없고 Firebase Functions의 Secret Manager에만 있어요.
+              AI 키는 브라우저에 없고 서버에서만 관리돼요.
               사용량은 교사·학생별 하루 한도로 제한됩니다.
             </p>
           </PaperCard>
@@ -177,6 +277,17 @@ export function TeacherSettings() {
               교사 허용 목록은 티칭 랩과 같은 Firebase 프로젝트의 목록을 함께 사용해요.
             </p>
           </PaperCard>
+
+          <PaperCard className="settings-card settings-danger">
+            <span className="eyebrow">DANGER ZONE</span>
+            <h2>학급 삭제</h2>
+            <p className="tiny muted">
+              학급, 사건, 답안 키, 학생 수사 기록, 이어하기 코드가 모두 삭제됩니다. 되돌릴 수 없어요.
+            </p>
+            <button type="button" className="btn btn--danger" onClick={() => { setDeleteCode(''); setDeleteError(null); setDeleteOpen(true); }}>
+              <Icon name="alert" width={17} height={17} /> 학급 삭제
+            </button>
+          </PaperCard>
         </div>
 
         <div className="rank-note">
@@ -187,6 +298,40 @@ export function TeacherSettings() {
           </p>
         </div>
       </div>
+
+      <Modal
+        open={deleteOpen}
+        onClose={() => {
+          if (!deleting) setDeleteOpen(false);
+        }}
+        eyebrow="DELETE CLASS"
+        title="학급을 정말 삭제할까요?"
+        footer={
+          <>
+            <button type="button" className="btn btn--ghost" onClick={() => setDeleteOpen(false)} disabled={deleting}>취소</button>
+            <StickerButton variant="danger" onClick={deleteClassroom} loading={deleting} disabled={deleteCode.trim().toUpperCase() !== (classroom?.code ?? '')}>
+              학급 삭제
+            </StickerButton>
+          </>
+        }
+      >
+        <p className="muted">
+          학급 코드 <strong className="mono">{classroom?.code}</strong>를 입력하면 학급과 모든 수사 기록이 삭제됩니다.
+          이 작업은 되돌릴 수 없습니다.
+        </p>
+        <div className="field" style={{ marginTop: 14 }}>
+          <label htmlFor="delete-class-code">학급 코드 확인</label>
+          <input
+            id="delete-class-code"
+            className="input input--code"
+            value={deleteCode}
+            onChange={(event) => setDeleteCode(event.target.value.toUpperCase())}
+            placeholder={classroom?.code}
+            autoComplete="off"
+          />
+        </div>
+        {deleteError ? <div style={{ marginTop: 12 }}><Alert requestId={deleteError.requestId}>{deleteError.message}</Alert></div> : null}
+      </Modal>
       <UpdateLogModal open={logOpen} onClose={() => setLogOpen(false)} />
     </SiteShell>
   );

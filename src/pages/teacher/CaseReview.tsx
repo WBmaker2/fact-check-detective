@@ -153,6 +153,11 @@ export function CaseReview() {
           status={factCase.status}
           right={
             <div className="review-actions">
+              {factCase.status !== 'published' ? (
+                <Link to={`/teacher/cases/${caseId}/edit`} className="btn btn--sm btn--outline">
+                  <Icon name="edit" width={15} height={15} /> 수정
+                </Link>
+              ) : null}
               <Link to={regenerateLink} className="btn btn--sm btn--outline">
                 <Icon name="refresh" width={15} height={15} /> 다시 만들기
               </Link>
@@ -346,7 +351,7 @@ export function CaseReview() {
               <Icon name="info" width={20} height={20} />
               <p>
                 {GRADE_LABEL[factCase.gradeBand]} 사건 · {factCase.estimatedMinutes}분 예상.
-                MVP에서는 답안 키 전체 수정 에디터 대신 재생성·공개 여부를 결정합니다.
+                문장·자료·답안은 수정 에디터에서 고친 뒤 다시 품질 검사할 수 있어요.
               </p>
             </PaperCard>
           </aside>

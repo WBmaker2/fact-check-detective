@@ -12,6 +12,8 @@ import { TeacherDashboard } from '../pages/teacher/Dashboard';
 import { TeacherCaseList } from '../pages/teacher/CaseList';
 import { CaseBuilder } from '../pages/teacher/CaseBuilder';
 import { CaseReview } from '../pages/teacher/CaseReview';
+import { CaseEditor } from '../pages/teacher/CaseEditor';
+import { TeacherGuide } from '../pages/teacher/Guide';
 import { TeacherSessionReport } from '../pages/teacher/SessionReport';
 import { TeacherSettings } from '../pages/teacher/Settings';
 import { RequireStudent, RequireTeacher } from '../components/routing/Guards';
@@ -86,6 +88,14 @@ export const router = createBrowserRouter([
     ),
   },
   {
+    path: '/teacher/cases/:caseId/edit',
+    element: (
+      <RequireTeacher>
+        <CaseEditor />
+      </RequireTeacher>
+    ),
+  },
+  {
     path: '/teacher/sessions/:sessionId',
     element: (
       <RequireTeacher>
@@ -98,6 +108,14 @@ export const router = createBrowserRouter([
     element: (
       <RequireTeacher>
         <TeacherSettings />
+      </RequireTeacher>
+    ),
+  },
+  {
+    path: '/teacher/guide',
+    element: (
+      <RequireTeacher>
+        <TeacherGuide />
       </RequireTeacher>
     ),
   },

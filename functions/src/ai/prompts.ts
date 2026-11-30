@@ -1,14 +1,18 @@
 import generateTemplate from '../../../shared/prompts/case.generate.v1.md';
+import generateSourcesTemplate from '../../../shared/prompts/case.generate.sources.v1.md';
 import qualityTemplate from '../../../shared/prompts/case.quality.v1.md';
 import evaluateTemplate from '../../../shared/prompts/case.evaluate.v1.md';
 import {
   ERROR_TYPE_LABEL,
   type CaseAnswerKey,
   type CaseSource,
+  type ErrorType,
   type FactCase,
   type GradeBand,
   type StudentFlag,
+  type TeacherSourceInput,
 } from '../../../shared/contracts/case';
+import { buildClaimPlan } from '../../../shared/promptPlan';
 import type { ChatMessage } from './opencode';
 
 function fill(template: string, values: Record<string, string>): string {
@@ -22,25 +26,10 @@ export function buildGenerateMessages(input: {
   topic: string;
   grade: GradeBand;
   difficulty: string;
-  errorTypes: string[];
+  errorTypes: ErrorType[];
   sourceCount: number;
 }): ChatMessage[] {
-  const falseCount = input.grade === 4 ? 2 : 3;
-  const trueCount = input.grade === 4 ? 2 : input.sourceCount >= 5 ? 3 : 2;
-  const claimPlan: string[] = [];
-  let falseIndex = 0;
-  for (let index = 0; index < falseCount + trueCount; index += 1) {
-    const claimId = `c${index + 1}`;
-    if (index % 2 === 0) {
-      const type = input.errorTypes[falseIndex % input.errorTypes.length] ?? 'factual_error';
-      falseIndex += 1;
-      claimPlan.push(
-        `- ${claimId}: isFalse=true, errorType=${type} (${ERROR_TYPE_LABEL[type as keyof typeof ERROR_TYPE_LABEL] ?? type})`,
-      );
-    } else {
-      claimPlan.push(`- ${claimId}: isFalse=false, errorType=null (자료가 직접 뒷받침하는 사실 주장)`);
-    }
-  }
+  const { falseCount, trueCount, plan } = buildClaimPlan(input);
   const prompt = fill(generateTemplate, {
     topic: input.topic,
     grade: String(input.grade),
@@ -50,10 +39,48 @@ export function buildGenerateMessages(input: {
     falseCount: String(falseCount),
     trueCount: String(trueCount),
     claimCount: String(falseCount + trueCount),
-    claimPlan: claimPlan.join('\n'),
+    claimPlan: plan.join('\n'),
   });
   return [
     { role: 'system', content: '너는 초등 수업용 가상 사건을 만드는 도구다. 반드시 JSON만 출력한다.' },
+    { role: 'user', content: prompt },
+  ];
+}
+
+export function buildGenerateFromSourcesMessages(input: {
+  topic: string;
+  grade: GradeBand;
+  difficulty: string;
+  errorTypes: ErrorType[];
+  teacherSources: TeacherSourceInput[];
+}): ChatMessage[] {
+  const { falseCount, trueCount, plan } = buildClaimPlan({
+    grade: input.grade,
+    sourceCount: input.teacherSources.length,
+    errorTypes: input.errorTypes,
+  });
+  const sourcesWithIds = input.teacherSources.map((source, index) => ({
+    id: `s${index + 1}`,
+    ...source,
+  }));
+  const prompt = fill(generateSourcesTemplate, {
+    topic: input.topic,
+    grade: String(input.grade),
+    difficulty: input.difficulty,
+    sourceCount: String(input.teacherSources.length),
+    errorTypes: input.errorTypes.map((code) => `${ERROR_TYPE_LABEL[code as keyof typeof ERROR_TYPE_LABEL] ?? code}(${code})`).join(', '),
+    falseCount: String(falseCount),
+    trueCount: String(trueCount),
+    claimCount: String(falseCount + trueCount),
+    claimPlan: plan.join('\n'),
+    teacherSources: JSON.stringify(sourcesWithIds, null, 2),
+  });
+  return [
+    {
+      role: 'system',
+      content:
+        '너는 교사가 제공한 자료만 사용해 초등 수업용 가상 기사를 만드는 도구다. 반드시 JSON만 출력한다.',
+    },
     { role: 'user', content: prompt },
   ];
 }

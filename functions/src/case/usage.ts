@@ -16,7 +16,7 @@ export const fcdUsageSummary = onCall(
 
     try {
       const profile = await requireTeacher(uid);
-      const summary = await usageSummary(profile.uid);
+      const summary = await usageSummary(profile.uid, profile.classroomId);
       logEvent({
         fn: 'fcdUsageSummary',
         requestId,

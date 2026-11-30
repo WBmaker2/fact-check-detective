@@ -64,13 +64,17 @@ export async function checkDailyQuota(uid: string, kind: AiUsageKind): Promise<v
   }
 }
 
+export function monthlyBudgetLimit(): number {
+  const parsed = Number(process.env.AI_MONTHLY_BUDGET_USD);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 40;
+}
+
 export async function checkBudget(): Promise<void> {
   const snap = await db.doc('fcSystem/aiBudget').get();
   if (!snap.exists) return;
   const data = snap.data() ?? {};
   if (data.month !== kstMonth()) return;
-  const limit = Number(process.env.AI_MONTHLY_BUDGET_USD) || 40;
-  if (Number(data.costUsd ?? 0) >= limit) {
+  if (Number(data.costUsd ?? 0) >= monthlyBudgetLimit()) {
     throw appError('AI_UNAVAILABLE', '이번 달 AI 사용이 한도에 도달했어요. 선생님께 알려 주세요.');
   }
 }
@@ -133,9 +137,14 @@ export async function recordAiUsage(args: AiUsageContext & {
   );
 }
 
-export async function usageSummary(uid: string): Promise<{
+export async function usageSummary(
+  uid: string,
+  classroomId?: string | null,
+): Promise<{
   today: { calls: number; promptTokens: number; completionTokens: number; costUsd: number };
   month: { calls: number; costUsd: number };
+  budget: { limitUsd: number; usedUsd: number; ratio: number };
+  aiHealth: { total: number; success: number; fallback: number; error: number; fallbackRate: number };
 }> {
   const today = kstDate();
   const month = kstMonth();
@@ -151,6 +160,28 @@ export async function usageSummary(uid: string): Promise<{
       costUsd += Number(data.costUsd ?? 0);
     }
   }
+
+  const health = { total: 0, success: 0, fallback: 0, error: 0, fallbackRate: 0 };
+  if (classroomId) {
+    const events = await db.collection('fcAiEvents').where('classroomId', '==', classroomId).limit(300).get();
+    const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    for (const doc of events.docs) {
+      const data = doc.data();
+      const createdAt = data.createdAt?.toDate?.() as Date | undefined;
+      if (!createdAt || createdAt.getTime() < cutoff) continue;
+      health.total += 1;
+      if (data.outcome === 'success') health.success += 1;
+      else if (data.outcome === 'fallback') health.fallback += 1;
+      else if (data.outcome === 'error') health.error += 1;
+    }
+    health.fallbackRate = health.total > 0 ? Math.round(((health.fallback + health.error) / health.total) * 100) : 0;
+  }
+
+  const limitUsd = monthlyBudgetLimit();
+  const budgetSnap = await db.doc('fcSystem/aiBudget').get();
+  const budgetData = budgetSnap.data() ?? {};
+  const appBudgetUsed =
+    budgetData.month === month ? Number(budgetData.costUsd ?? 0) : 0;
   return {
     today: {
       calls: Number(todayData.calls ?? 0),
@@ -159,5 +190,11 @@ export async function usageSummary(uid: string): Promise<{
       costUsd: Number(todayData.costUsd ?? 0),
     },
     month: { calls, costUsd },
+    budget: {
+      limitUsd,
+      usedUsd: appBudgetUsed,
+      ratio: Math.min(1, appBudgetUsed / limitUsd),
+    },
+    aiHealth: health,
   };
 }

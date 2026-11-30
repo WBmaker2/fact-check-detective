@@ -40,7 +40,9 @@ export type IconName =
   | 'logout'
   | 'play'
   | 'flag'
-  | 'menu';
+  | 'menu'
+  | 'edit'
+  | 'key';
 
 const PATHS: Record<IconName, ReactNode> = {
   search: (
@@ -250,6 +252,18 @@ const PATHS: Record<IconName, ReactNode> = {
   menu: (
     <>
       <path d="M4 7h16M4 12h16M4 17h16" />
+    </>
+  ),
+  edit: (
+    <>
+      <path d="M4 20h4l11-11a2.8 2.8 0 0 0-4-4L4 16Z" />
+      <path d="m13 6 5 5" />
+    </>
+  ),
+  key: (
+    <>
+      <circle cx="8" cy="15" r="4" />
+      <path d="m11 12 8-8M16 4l3 3M14 6l2 2" />
     </>
   ),
 };

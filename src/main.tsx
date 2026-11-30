@@ -4,7 +4,10 @@ import { RouterProvider } from 'react-router-dom';
 import { AuthProvider } from './app/providers';
 import { router } from './app/router';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { installGlobalErrorReporting } from './lib/monitoring';
 import './styles/global.css';
+
+installGlobalErrorReporting();
 
 const container = document.getElementById('root');
 if (!container) throw new Error('루트 요소를 찾을 수 없습니다.');

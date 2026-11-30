@@ -63,7 +63,7 @@ export const generatedDraftSchema = z.object({
       .max(10),
     estimatedMinutes: z.number().int().min(15).max(50),
   }),
-  sources: z.array(generatedSourceSchema).min(3).max(5),
+  sources: z.array(generatedSourceSchema).min(2).max(5),
   answerKey: z.object({
     claims: z.array(generatedAnswerClaimSchema).min(4).max(10),
     hints: z.array(z.object({ level: z.union([z.literal(1), z.literal(2), z.literal(3)]), text: z.string().min(5).max(160) })).length(3),

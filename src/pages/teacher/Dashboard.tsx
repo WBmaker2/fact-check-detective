@@ -15,6 +15,7 @@ import { api } from '../../lib/functions';
 import { AppError, toAppError } from '../../lib/errors';
 import { GRADE_LABEL } from '../../lib/format';
 import { timeLabel } from '../../lib/profile';
+import { dateForFile, downloadCsv, toCsv } from '../../lib/csv';
 import type {
   CaseSession,
   ClassroomInfo,
@@ -121,6 +122,45 @@ export function TeacherDashboard() {
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
   }, [reportSessions]);
 
+  function exportSessions() {
+    const rows = [...sessions]
+      .sort((a, b) => String(b.submittedAt ?? b.startedAt ?? '').localeCompare(String(a.submittedAt ?? a.startedAt ?? '')))
+      .map((session) => {
+        const factCase = cases.find((item) => item.id === session.caseId);
+        return {
+          student: session.studentLabel,
+          caseNumber: factCase?.caseNumber ?? session.report?.caseNumber ?? '',
+          caseTitle: factCase?.title ?? '',
+          status: session.status === 'report' ? '제출 완료' : '수사 중',
+          submittedAt: timeLabel(session.submittedAt),
+          rank: session.report?.rank ?? session.scores?.rank ?? '',
+          total: session.scores?.total ?? '',
+          caught: session.report?.caught.length ?? 0,
+          missed: session.report?.missed.length ?? 0,
+          falseAlarms: session.report?.falseAlarms.length ?? 0,
+          hints: session.hintsUsed,
+        };
+      });
+    if (rows.length === 0) {
+      setError(new AppError({ code: 'INVALID_INPUT', message: '내보낼 학생 기록이 아직 없어요.' }));
+      return;
+    }
+    const csv = toCsv(rows, [
+      { key: 'student', label: '별명' },
+      { key: 'caseNumber', label: '사건 번호' },
+      { key: 'caseTitle', label: '사건 제목' },
+      { key: 'status', label: '상태' },
+      { key: 'submittedAt', label: '제출 시각' },
+      { key: 'rank', label: '등급' },
+      { key: 'total', label: '총점' },
+      { key: 'caught', label: '잡은 오류' },
+      { key: 'missed', label: '놓친 오류' },
+      { key: 'falseAlarms', label: '헛짚은 주장' },
+      { key: 'hints', label: '힌트 사용' },
+    ]);
+    downloadCsv(`팩트체크-수사기록-${dateForFile()}.csv`, csv);
+  }
+
   const helpStudents = useMemo(() => {
     const byStudent = new Map<string, { label: string; missed: number; lastAt: unknown }>();
     for (const session of reportSessions) {
@@ -210,6 +250,9 @@ export function TeacherDashboard() {
             </p>
           </div>
           <div className="page-head__actions">
+            <Link to="/teacher/guide" className="btn btn--outline">
+              <Icon name="book" width={17} height={17} /> 교사 가이드
+            </Link>
             <Link to="/teacher/cases" className="btn btn--outline">
               <Icon name="folder" width={17} height={17} /> 사건 파일
             </Link>
@@ -305,7 +348,12 @@ export function TeacherDashboard() {
           <PaperCard className="recent-card">
             <div className="row row--between">
               <h2>최근 제출</h2>
-              <Link to="/teacher/cases" className="link-button">사건 파일 보기</Link>
+              <div className="row" style={{ gap: 6 }}>
+                <button type="button" className="btn btn--sm btn--outline" onClick={exportSessions}>
+                  <Icon name="upload" width={15} height={15} /> CSV
+                </button>
+                <Link to="/teacher/cases" className="link-button">사건 파일 보기</Link>
+              </div>
             </div>
             {reportSessions.length === 0 ? (
               <p className="empty-note">아직 제출한 학생이 없어요. 학급 코드를 학생에게 알려 주세요.</p>

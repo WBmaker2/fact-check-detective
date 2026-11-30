@@ -183,7 +183,7 @@ export interface CaseAnswerKey {
   hints: Hint[];
   quality: CaseQuality;
   promptVersion: string;
-  approvedBy?: string;
+  approvedBy?: string | null;
   approvedAt?: unknown;
 }
 
@@ -335,6 +335,21 @@ export interface JoinClassResponse {
   classroom: ClassroomInfo;
   studentLabel: string;
   alreadyJoined: boolean;
+  rejoinCode?: string;
+}
+
+export interface IssueRejoinCodeResponse {
+  code: string;
+}
+
+export interface RejoinWithCodeRequest {
+  code: string;
+}
+
+export interface RejoinWithCodeResponse {
+  token: string;
+  studentLabel: string;
+  classroom: ClassroomInfo;
 }
 
 export interface TeacherSignInResponse {
@@ -356,6 +371,23 @@ export interface ClassroomCreateRequest {
 export interface ClassroomCreateResponse {
   classroom: ClassroomInfo;
   created: boolean;
+}
+
+export interface ClassroomUpdateRequest {
+  name: string;
+  grade: GradeBand;
+}
+
+export interface ClassroomUpdateResponse {
+  classroom: ClassroomInfo;
+}
+
+export interface DeleteClassroomRequest {
+  confirmCode: string;
+}
+
+export interface DeleteClassroomResponse {
+  deleted: boolean;
 }
 
 export interface CaseStartRequest {
@@ -404,12 +436,23 @@ export interface CaseSubmitResponse {
   evaluation: CaseEvaluation;
 }
 
+export interface TeacherSourceInput {
+  type: SourceType;
+  title: string;
+  publisher: string;
+  date: string;
+  reliability: Reliability;
+  body: string;
+}
+
 export interface CaseGenerateRequest {
+  mode?: 'topic' | 'sources';
   topic: string;
   grade: GradeBand;
   difficulty: Difficulty;
   errorTypes: ErrorType[];
-  sourceCount: 3 | 4 | 5;
+  sourceCount: 2 | 3 | 4 | 5;
+  teacherSources?: TeacherSourceInput[];
 }
 
 export interface CaseGenerateResponse {
@@ -431,6 +474,29 @@ export interface CaseReviewGetRequest {
 }
 
 export interface CaseReviewGetResponse {
+  case: FactCase;
+  sources: CaseSource[];
+  answerKey: CaseAnswerKey;
+}
+
+export interface CaseUpdateRequest {
+  caseId: string;
+  case: {
+    title: string;
+    subtitle: string;
+    topic: string;
+    estimatedMinutes: number;
+    article: Article;
+    claims: Claim[];
+  };
+  sources: CaseSource[];
+  answerKey: {
+    claims: AnswerClaim[];
+    hints: Hint[];
+  };
+}
+
+export interface CaseUpdateResponse {
   case: FactCase;
   sources: CaseSource[];
   answerKey: CaseAnswerKey;
@@ -462,8 +528,30 @@ export interface DeleteSessionResponse {
   deleted: boolean;
 }
 
+export interface ClientErrorReportRequest {
+  message: string;
+  stack?: string;
+  route: string;
+  userAgent?: string;
+  appVersion?: string;
+}
+
+export interface ClientErrorReportResponse {
+  logged: boolean;
+}
+
+export interface AiHealthSummary {
+  total: number;
+  success: number;
+  fallback: number;
+  error: number;
+  fallbackRate: number;
+}
+
 export interface UsageSummaryResponse {
   today: { calls: number; promptTokens: number; completionTokens: number; costUsd: number };
   month: { calls: number; costUsd: number };
   dailyLimit: number;
+  budget: { limitUsd: number; usedUsd: number; ratio: number };
+  aiHealth: AiHealthSummary;
 }

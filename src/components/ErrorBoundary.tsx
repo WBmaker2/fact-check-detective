@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { reportClientError } from '../lib/monitoring';
 
 interface State {
   hasError: boolean;
@@ -13,6 +14,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('앱 오류', error, info.componentStack);
+    reportClientError(error, 'ErrorBoundary');
   }
 
   render() {

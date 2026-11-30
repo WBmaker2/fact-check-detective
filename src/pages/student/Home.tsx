@@ -11,6 +11,7 @@ import { CaseFolder } from '../../components/case/CaseFolder';
 import { ErrorTypeBadge } from '../../components/case/SourcePanel';
 import { useAuth } from '../../app/providers';
 import { db } from '../../lib/firebase';
+import { api } from '../../lib/functions';
 import { GRADE_LABEL } from '../../lib/format';
 import type {
   CaseSession,
@@ -30,6 +31,8 @@ export function StudentHome() {
   const [sessions, setSessions] = useState<CaseSession[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [rejoinCode, setRejoinCode] = useState('');
+  const [codeCopied, setCodeCopied] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -84,6 +87,33 @@ export function StudentHome() {
       active = false;
     };
   }, [profile?.classroomId, profile?.uid]);
+
+  useEffect(() => {
+    if (!profile?.uid) return;
+    const key = `fcd-rejoin-${profile.uid}`;
+    const stored = window.localStorage.getItem(key);
+    if (stored) {
+      setRejoinCode(stored);
+      return;
+    }
+    api.issueRejoinCode()
+      .then((result) => {
+        window.localStorage.setItem(key, result.code);
+        setRejoinCode(result.code);
+      })
+      .catch(() => undefined);
+  }, [profile?.uid]);
+
+  async function copyRejoinCode() {
+    if (!rejoinCode) return;
+    try {
+      await navigator.clipboard.writeText(rejoinCode);
+      setCodeCopied(true);
+      window.setTimeout(() => setCodeCopied(false), 1800);
+    } catch {
+      setCodeCopied(false);
+    }
+  }
 
   const sessionByCase = useMemo(() => {
     const map = new Map<string, CaseSession>();
@@ -149,6 +179,20 @@ export function StudentHome() {
         </header>
 
         {error ? <Alert>{error}</Alert> : null}
+
+        {rejoinCode ? (
+          <PaperCard className="rejoin-card">
+            <div className="rejoin-card__mark"><Icon name="key" width={22} height={22} /></div>
+            <div className="rejoin-card__copy">
+              <strong>내 이어하기 코드</strong>
+              <p className="tiny muted">기기를 바꾸거나 브라우저 기록이 지워지면 이 8자리 코드로 기록을 이어요.</p>
+            </div>
+            <button type="button" className="rejoin-code" onClick={() => void copyRejoinCode()}>
+              <span className="mono">{rejoinCode}</span>
+              <span className="tiny"><Icon name="copy" width={15} height={15} /> {codeCopied ? '복사됨' : '복사'}</span>
+            </button>
+          </PaperCard>
+        ) : null}
 
         {!todayCase ? (
           <PaperCard className="empty-state">

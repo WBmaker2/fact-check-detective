@@ -10,7 +10,13 @@
 - 스택: React 19 + TypeScript + Vite, Firebase Auth·Firestore·Hosting·Functions v2, DeepSeek V4.1 Flash
 - 기준 문서: [`DESIGN.md`](./DESIGN.md)
 - 구현 계획: [`docs/IMPLEMENTATION-PLAN.md`](./docs/IMPLEMENTATION-PLAN.md)
+- Phase 2 계획: [`docs/PHASE-2-PLAN.md`](./docs/PHASE-2-PLAN.md)
 - 업데이트 내역: [`docs/UPDATELOG.md`](./docs/UPDATELOG.md)
+
+## 주요 기능
+
+- 학생: 학급 코드 입장, 이어하기 코드, 기사·자료 읽기, 글자 크기·읽어주기·낱말 도우미, 의심 표시, 근거 인용, 힌트, 제출, 수사 보고서
+- 교사: 학급 생성·수정·삭제, 기본 사건 4개, AI 사건 생성(주제/내 자료), 수정 에디터, 품질 검사, 공개, 대시보드, CSV, 교사 가이드, AI 사용량
 
 ## 핵심 원칙
 

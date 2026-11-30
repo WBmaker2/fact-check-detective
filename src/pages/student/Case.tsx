@@ -13,6 +13,8 @@ import { ArticleBody } from '../../components/case/ArticleBody';
 import { ErrorTypePicker } from '../../components/case/ErrorTypePicker';
 import { ErrorTypeBadge, SourceTabs, SourceViewer } from '../../components/case/SourcePanel';
 import { HintNote } from '../../components/case/HintNote';
+import { ReaderToolbar } from '../../components/case/ReaderToolbar';
+import { GlossaryHelper } from '../../components/case/GlossaryHelper';
 import { api } from '../../lib/functions';
 import { AppError, toAppError } from '../../lib/errors';
 import { containsQuote, isValidQuoteLength, normalizeText } from '../../../shared/textMatch';
@@ -94,6 +96,9 @@ export function InvestigationDesk() {
   const flagByClaim = useMemo(() => new Map(flags.map((flag) => [flag.claimId, flag])), [flags]);
   const activeSource = sourceById.get(activeSourceId) ?? data?.sources[0];
   const activeSourceIndex = data?.sources.findIndex((source) => source.id === activeSourceId) ?? 0;
+  const articleText = data
+    ? [data.case.title, data.case.subtitle, ...data.case.article.paragraphs.map((paragraph) => paragraph.text)].join('\n')
+    : '';
 
   function openClaim(claim: Claim) {
     const existing = flagByClaim.get(claim.id);
@@ -268,6 +273,17 @@ export function InvestigationDesk() {
           }
         />
 
+        <ReaderToolbar articleText={articleText} sourceText={activeSource?.body} />
+
+        {data.case.gradeBand === 4 ? (
+          <div className="grade4-helper">
+            <strong>4학년 읽기 도우미</strong>
+            <span>① 이상한 문장을 눌러요.</span>
+            <span>② 자료에서 같은 내용을 찾아요.</span>
+            <span>③ 읽어주기와 낱말 도우미를 써도 돼요.</span>
+          </div>
+        ) : null}
+
         {actionError ? <div style={{ marginBottom: 12 }}><Alert requestId={actionError.requestId}>{actionError.message}</Alert></div> : null}
         {notice ? <div className="toast" role="status">{notice}</div> : null}
 
@@ -300,6 +316,7 @@ export function InvestigationDesk() {
                 flaggedClaimIds={flaggedClaimIds}
                 onClaimClick={openClaim}
               />
+              <GlossaryHelper />
               <div className="article-paper__foot">
                 <Tag tone="paper">수업용 가상 사건</Tag>
                 <span className="tiny muted">클릭 가능한 주장에는 <strong>주장</strong> 배지가 있어요.</span>
