@@ -1,0 +1,47 @@
+{
+  "displayName": "P1 · FactCheck App Check 실패 비율",
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "App Check INVALID 비율 > 20% (15분)",
+      "conditionThreshold": {
+        "filter": "metric.type=\"firebaseappcheck.googleapis.com/services/verification_count\" resource.type=\"firebaseappcheck.googleapis.com/Service\" metric.label.\"result\"=\"INVALID\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "900s",
+            "perSeriesAligner": "ALIGN_RATE",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ],
+        "denominatorFilter": "metric.type=\"firebaseappcheck.googleapis.com/services/verification_count\" resource.type=\"firebaseappcheck.googleapis.com/Service\"",
+        "denominatorAggregations": [
+          {
+            "alignmentPeriod": "900s",
+            "perSeriesAligner": "ALIGN_RATE",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 0.2,
+        "duration": "300s",
+        "trigger": {
+          "count": 1
+        }
+      }
+    }
+  ],
+  "alertStrategy": {
+    "autoClose": "1800s"
+  },
+  "notificationChannels": [
+    "projects/teaching-lab-wbmaker2/notificationChannels/5974788083805517314"
+  ],
+  "documentation": {
+    "mimeType": "text/markdown",
+    "content": "App Check INVALID 비율이 15분 동안 20%를 넘었습니다. Auth 승인 도메인·reCAPTCHA Enterprise 키·Hosting 도메인을 확인하세요. 런북: docs/OPERATIONS.md 5.2."
+  },
+  "userLabels": {
+    "app": "factcheck",
+    "severity": "p1"
+  }
+}

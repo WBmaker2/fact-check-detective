@@ -4,6 +4,7 @@
 
 **운영 배포:** https://teaching-lab-factcheck.web.app/
 **dev 배포:** https://teaching-lab-factcheck-dev.web.app/
+**운영 대시보드:** https://console.cloud.google.com/monitoring/dashboards/custom/8add42ed-e82f-4155-8dfe-706fea63ee7c?project=teaching-lab-wbmaker2
 
 - 대상: 초등 4~6학년
 - 수업: 40분, 사건 1개
@@ -11,12 +12,16 @@
 - 기준 문서: [`DESIGN.md`](./DESIGN.md)
 - 구현 계획: [`docs/IMPLEMENTATION-PLAN.md`](./docs/IMPLEMENTATION-PLAN.md)
 - Phase 2 계획: [`docs/PHASE-2-PLAN.md`](./docs/PHASE-2-PLAN.md)
+- Phase 3 계획: [`docs/PHASE-3-PLAN.md`](./docs/PHASE-3-PLAN.md)
+- 운영 모니터링: [`docs/OPERATIONS.md`](./docs/OPERATIONS.md)
+- 학급 파일럿 키트: [`docs/PILOT-KIT.md`](./docs/PILOT-KIT.md)
 - 업데이트 내역: [`docs/UPDATELOG.md`](./docs/UPDATELOG.md)
 
 ## 주요 기능
 
 - 학생: 학급 코드 입장, 이어하기 코드, 기사·자료 읽기, 글자 크기·읽어주기·낱말 도우미, 의심 표시, 근거 인용, 힌트, 제출, 수사 보고서
-- 교사: 학급 생성·수정·삭제, 기본 사건 4개, AI 사건 생성(주제/내 자료), 수정 에디터, 품질 검사, 공개, 대시보드, CSV, 교사 가이드, AI 사용량
+- 교사: 학급 생성·수정·삭제, 기본 사건 4개, AI 사건 생성(주제/내 자료), PDF·DOCX 텍스트 추출, 수정 에디터, 품질 검사, 공개, 대시보드, CSV, 교사 가이드, AI 사용량
+- 운영: 일일 운영 요약(`fcdOpsDaily`), 15분 알림 점검(`fcdOpsAlertScan`), 교사 화면 AI 안정성·예산·화면 오류·정리 상태
 
 ## 핵심 원칙
 
@@ -114,28 +119,34 @@ npm run build:dev
 ```
 
 - 점수 계산, 인용문 정규화, 기본 사건 4개의 근거 검증 테스트가 포함되어 있습니다.
+- PDF·DOCX 텍스트 추출, 파일 형식·크기 검증, 개인정보 패턴 경고, 2,000자 절단 테스트가 포함되어 있습니다.
 - 에뮬레이터 수동 점검: 학생 입장 → 주장 표시 → 자료 인용 → 힌트 → 제출 → 보고서, 교사 로그인 → 사건 생성 → 공개 → 학생 기록.
 - Firestore 규칙 확인: 학생은 `fcCaseAnswers`를 읽을 수 없고, `fcCaseSessions` 쓰기는 Functions만 가능합니다.
 - 보존: 매일 03:00(KST)에 30일 지난 수사 기록과 90일 지난 AI 사용량을 자동 삭제합니다. 교사는 학생 기록 화면에서 개별 기록을 즉시 삭제할 수 있습니다.
+- 운영 리포트: `npm run ops:report -- --project teaching-lab-wbmaker2 --days 7` (`gcloud auth application-default login` 필요)
+- 파일 원본은 Firebase Storage에 저장하지 않습니다. PDF·DOCX는 브라우저에서 텍스트만 추출하고, 교사 확인 뒤 `teacherSources`로 전송합니다.
 
 ## 폴더 구조
 
 ```
 src/                 React 앱
   pages/             랜딩·입장·학생·교사 화면
-  components/        사건 파일 UI, 공통 UI
-  lib/               Firebase, Functions, 오류, 포맷
+  components/        사건 파일 UI, 교사 자료 파일 UI, 공통 UI
+  lib/               Firebase, Functions, 오류, 포맷, PDF·DOCX 텍스트 추출
 shared/              클라이언트·서버 공용 계약, 채점, 기본 사건, 프롬프트
 functions/           Firebase Functions v2
   src/case/          사건 시작·힌트·제출·생성·검수·공개
   src/classroom/     입장·교사 로그인·학급 생성
-scripts/             에뮬레이터 시드
-docs/                구현 계획, 업데이트 내역
+  src/ops/           일일 운영 요약·알림 점검
+  src/maintenance/   보존 기간 정리
+scripts/             에뮬레이터 시드, 운영 리포트
+docs/                구현·운영·파일럿 계획, 업데이트 내역
 ```
 
 ## 결정 사항
 
 - **4학년 포함:** 정식 모드. 자료 3개, 거짓 주장 2개, 쉬운 오류 유형 4가지.
-- **교사 자료 업로드:** MVP 이후 Phase 2. 파일럿으로 근거 검증을 안정화한 뒤 B 모드(교사 자료 → AI 기사)부터 연다.
+- **교사 자료 업로드:** B 모드(교사 자료 → AI 기사)를 지원한다. PDF·DOCX는 브라우저에서 텍스트만 추출하고 원본은 서버에 저장하지 않는다. 교사 확인 뒤 2,000자까지 `teacherSources`로 전송한다.
 - **학급 순위:** 넣지 않는다. 개인 성장과 학급 오류 유형 약점을 보여준다.
 - **AI 폴백:** AI 키가 없거나 실패하면 기본 사건과 규칙 채점으로 끝까지 플레이할 수 있다.
+- **운영 모니터링:** 앱 지표는 `fcAiEvents`·`fcClientErrors`·`fcSystem/aiBudget`·`fcOpsDaily`로 모은다. Cloud Monitoring 대시보드와 P1 알림은 콘솔에서 별도 설정한다.

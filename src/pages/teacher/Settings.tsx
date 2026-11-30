@@ -14,6 +14,7 @@ import { db } from '../../lib/firebase';
 import { api } from '../../lib/functions';
 import { AppError, toAppError } from '../../lib/errors';
 import { GRADE_LABEL } from '../../lib/format';
+import { timeLabel } from '../../lib/profile';
 import type { ClassroomInfo, GradeBand, UsageSummaryResponse } from '../../../shared/contracts/case';
 
 interface ClassroomDoc extends ClassroomInfo {
@@ -225,7 +226,7 @@ export function TeacherSettings() {
             <div className="ai-health">
               <div className="row row--between">
                 <span className="tiny muted">최근 7일 AI 안정성</span>
-                <Tag tone={(usage?.aiHealth.fallbackRate ?? 0) >= 20 ? 'sun' : 'teal'}>
+                <Tag tone={(usage?.aiHealth.fallbackRate ?? 0) >= 10 ? 'sun' : 'teal'}>
                   폴백·오류 {usage?.aiHealth.fallbackRate ?? 0}%
                 </Tag>
               </div>
@@ -234,7 +235,25 @@ export function TeacherSettings() {
                 <span>폴백 <strong>{usage?.aiHealth.fallback ?? 0}</strong></span>
                 <span>오류 <strong>{usage?.aiHealth.error ?? 0}</strong></span>
               </div>
+              {(usage?.aiHealth.fallbackRate ?? 0) >= 10 ? (
+                <p className="tiny budget-warning">
+                  AI 폴백이 많아요. 기본 사건과 규칙 채점으로 수업을 이어갈 수 있으니, 잠시 뒤 다시 확인해 주세요.
+                </p>
+              ) : null}
             </div>
+            <div className="ops-mini">
+              <div>
+                <span className="tiny muted">우리 반 최근 7일 화면 오류</span>
+                <strong>{usage?.ops?.clientErrors7d ?? 0}<small>건</small></strong>
+              </div>
+              <div>
+                <span className="tiny muted">마지막 정리 작업</span>
+                <strong>{usage?.ops?.lastCleanupAt ? timeLabel(usage.ops?.lastCleanupAt) : '기록 없음'}</strong>
+              </div>
+            </div>
+            {usage?.ops?.cleanupStale ? (
+              <p className="tiny budget-warning">정리 작업이 36시간 넘게 실행되지 않았어요. 운영 담당자에게 알려 주세요.</p>
+            ) : null}
             <p className="tiny muted">
               AI 키는 브라우저에 없고 서버에서만 관리돼요.
               사용량은 교사·학생별 하루 한도로 제한됩니다.

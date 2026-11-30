@@ -9,10 +9,17 @@ import { Tag } from '../../components/ui/Tag';
 import { useAuth } from '../../app/providers';
 import { api } from '../../lib/functions';
 import { AppError, toAppError } from '../../lib/errors';
+import { MAX_TEXT_LENGTH } from '../../lib/extractDocument';
+import { SourceFileInput } from '../../components/teacher/SourceFileInput';
 import { errorTypesForGrade, type Difficulty, type ErrorType, type GradeBand, type TeacherSourceInput } from '../../../shared/contracts/case';
 import { GRADE_LABEL, SOURCE_TYPE_LABEL } from '../../lib/format';
 
-function emptySource(): TeacherSourceInput {
+interface BuilderSource extends TeacherSourceInput {
+  /** 브라우저에서 고른 파일을 표시하기 위한 값. 서버로는 보내지 않는다. */
+  fileKey?: string;
+}
+
+function emptySource(): BuilderSource {
   return {
     type: 'notice',
     title: '',
@@ -58,7 +65,7 @@ export function CaseBuilder() {
   const initial = defaultsForGrade(initialGrade);
 
   const [mode, setMode] = useState<'topic' | 'sources'>('topic');
-  const [teacherSources, setTeacherSources] = useState<TeacherSourceInput[]>([emptySource(), emptySource(), emptySource()]);
+  const [teacherSources, setTeacherSources] = useState<BuilderSource[]>([emptySource(), emptySource(), emptySource()]);
   const [rightsConfirmed, setRightsConfirmed] = useState(false);
   const [topic, setTopic] = useState(searchParams.get('topic') ?? '');
   const [grade, setGrade] = useState<GradeBand>(initialGrade);
@@ -102,6 +109,35 @@ export function CaseBuilder() {
     setTeacherSources((current) => (current.length <= 2 ? current : current.filter((_source, sourceIndex) => sourceIndex !== index)));
   }
 
+  function addExtractedSource(source: TeacherSourceInput, fileKey: string) {
+    setError(null);
+    setTeacherSources((current) => {
+      const emptyIndex = current.findIndex((item) => !item.body.trim());
+      const nextSource: BuilderSource = { ...source, fileKey };
+      if (emptyIndex >= 0) {
+        return current.map((item, index) => (index === emptyIndex ? nextSource : item));
+      }
+      return current.length >= 5 ? current : [...current, nextSource];
+    });
+  }
+
+  function focusManualEntry() {
+    let emptyIndex = teacherSources.findIndex((source) => !source.body.trim());
+    if (emptyIndex === -1) {
+      if (teacherSources.length >= 5) {
+        setError(new AppError({ code: 'INVALID_INPUT', message: '자료가 5개라 더 넣을 수 없어요. 기존 자료를 빼고 붙여넣어 주세요.' }));
+        return;
+      }
+      emptyIndex = teacherSources.length;
+      setTeacherSources((current) => [...current, emptySource()]);
+    }
+    window.setTimeout(() => {
+      const element = document.getElementById(`source-body-${emptyIndex}`);
+      element?.scrollIntoView({ block: 'center' });
+      (element as HTMLTextAreaElement | null)?.focus();
+    }, 60);
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
@@ -119,10 +155,14 @@ export function CaseBuilder() {
         return;
       }
       const invalid = teacherSources.find(
-        (source) => !source.title.trim() || !source.publisher.trim() || source.body.trim().length < 40,
+        (source) =>
+          !source.title.trim() ||
+          !source.publisher.trim() ||
+          source.body.trim().length < 40 ||
+          source.body.trim().length > MAX_TEXT_LENGTH,
       );
       if (invalid) {
-        setError(new AppError({ code: 'INVALID_INPUT', message: '자료마다 제목·발행처와 40자 이상의 본문을 넣어 주세요.' }));
+        setError(new AppError({ code: 'INVALID_INPUT', message: '자료마다 제목·발행처와 40자 이상 2,000자 이하의 본문을 넣어 주세요.' }));
         return;
       }
       if (!rightsConfirmed) {
@@ -139,7 +179,18 @@ export function CaseBuilder() {
         difficulty,
         sourceCount: mode === 'sources' ? (teacherSources.length as 2 | 3 | 4 | 5) : sourceCount,
         errorTypes,
-        ...(mode === 'sources' ? { teacherSources } : {}),
+        ...(mode === 'sources'
+          ? {
+              teacherSources: teacherSources.map((source) => ({
+                type: source.type,
+                title: source.title,
+                publisher: source.publisher,
+                date: source.date,
+                reliability: source.reliability,
+                body: source.body,
+              })),
+            }
+          : {}),
       });
       navigate(`/teacher/cases/${result.caseId}`, { replace: true });
     } catch (caught) {
@@ -151,6 +202,11 @@ export function CaseBuilder() {
 
   const options = errorTypesForGrade(grade);
   const visibleSourceCount = mode === 'sources' ? teacherSources.length : sourceCount;
+  const filledSourceCount = teacherSources.filter((source) => source.body.trim().length > 0).length;
+  const remainingFileSlots = Math.max(0, 5 - filledSourceCount);
+  const existingFileKeys = teacherSources
+    .map((source) => source.fileKey)
+    .filter((key): key is string => Boolean(key));
 
   return (
     <SiteShell>
@@ -182,7 +238,7 @@ export function CaseBuilder() {
               <p className="tiny muted">
                 {mode === 'topic'
                   ? '주제만 정하면 AI가 가상의 기사·자료·답안 키를 만듭니다.'
-                  : '교사가 붙여넣은 자료만 사용해 기사와 답안 키를 만듭니다. 파일 첨부는 다음 단계에서 지원해요.'}
+                  : '교사가 붙여넣거나 PDF·DOCX에서 추출한 자료만 사용해 기사와 답안 키를 만듭니다.'}
               </p>
               <div className="field">
                 <label htmlFor="topic">{mode === 'sources' ? '수업 주제' : '주제'}</label>
@@ -250,6 +306,13 @@ export function CaseBuilder() {
                     </button>
                   </div>
                   <div className="source-builder">
+                    <SourceFileInput
+                      maxFiles={remainingFileSlots}
+                      existingKeys={existingFileKeys}
+                      disabled={submitting}
+                      onAdd={addExtractedSource}
+                      onManualEntry={focusManualEntry}
+                    />
                     {teacherSources.map((source, index) => (
                       <div key={index} className="source-builder__item">
                         <div className="row row--between">
@@ -266,8 +329,23 @@ export function CaseBuilder() {
                           <label className="field"><span>발행처</span><input className="input" value={source.publisher} onChange={(event) => updateSource(index, { publisher: event.target.value })} placeholder="예: 한별초등학교 도서관" /></label>
                           <label className="field"><span>날짜</span><input className="input" value={source.date} onChange={(event) => updateSource(index, { date: event.target.value })} placeholder="2026-11-01" /></label>
                         </div>
-                        <label className="field"><span>제목</span><input className="input" value={source.title} onChange={(event) => updateSource(index, { title: event.target.value })} placeholder="예: 도서관 대출 규칙 변경 안내" /></label>
-                        <label className="field"><span>본문</span><textarea className="textarea" rows={5} value={source.body} onChange={(event) => updateSource(index, { body: event.target.value })} placeholder="자료 본문을 그대로 붙여넣어 주세요." /></label>
+                        <label className="field"><span>제목</span><input className="input" value={source.title} onChange={(event) => updateSource(index, { title: event.target.value })} placeholder="예: 도서관 대출 규칙 변경 안내" maxLength={100} /></label>
+                        <label className="field">
+                          <div className="row row--between">
+                            <span>본문</span>
+                            <span className="tiny muted">{source.body.length.toLocaleString('ko-KR')} / {MAX_TEXT_LENGTH.toLocaleString('ko-KR')}자</span>
+                          </div>
+                          <textarea
+                            id={`source-body-${index}`}
+                            className="textarea"
+                            rows={5}
+                            value={source.body}
+                            onChange={(event) => updateSource(index, { body: event.target.value.slice(0, MAX_TEXT_LENGTH) })}
+                            placeholder="자료 본문을 그대로 붙여넣어 주세요."
+                            maxLength={MAX_TEXT_LENGTH}
+                          />
+                          {source.fileKey ? <span className="field__hint">파일에서 추출한 텍스트예요. 개인정보가 있으면 지워 주세요.</span> : null}
+                        </label>
                         <label className="field"><span>신뢰도</span>
                           <select className="input" value={source.reliability} onChange={(event) => updateSource(index, { reliability: event.target.value as TeacherSourceInput['reliability'] })}>
                             <option value="primary">1차 자료</option>
@@ -369,7 +447,7 @@ export function CaseBuilder() {
                 <strong className="small">자료 업로드 모드</strong>
               </div>
               <p className="tiny muted">
-                자료 본문을 붙여넣고 기사를 만드는 B 모드가 열렸어요. 파일 업로드와 텍스트 추출은 다음 단계에서 지원합니다.
+                PDF·DOCX 파일은 브라우저에서 텍스트만 추출해 자료 카드로 만들 수 있어요. 원본 파일은 서버에 저장되지 않습니다.
               </p>
             </PaperCard>
             <PaperCard className="builder-aside__note">

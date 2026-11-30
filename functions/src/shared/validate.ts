@@ -86,7 +86,7 @@ export const teacherSourceSchema = z.object({
   publisher: z.string().trim().min(1).max(80),
   date: z.string().trim().min(4).max(20),
   reliability: z.enum(['primary', 'secondary', 'opinion']),
-  body: z.string().trim().min(40, '자료 본문은 40자 이상 적어 주세요.').max(1200),
+  body: z.string().trim().min(40, '자료 본문은 40자 이상 적어 주세요.').max(2000, '자료 본문은 2,000자까지 넣을 수 있어요.'),
 });
 
 export const caseGenerateSchema = z.object({
@@ -118,7 +118,7 @@ export const sourceSchema = z.object({
   publisher: z.string().trim().min(1).max(80),
   date: z.string().trim().min(4).max(20),
   reliability: z.enum(['primary', 'secondary', 'opinion']),
-  body: z.string().trim().min(30).max(1200),
+  body: z.string().trim().min(30).max(2000),
   origin: z.enum(['ai', 'teacher']).optional(),
 });
 

@@ -16,6 +16,7 @@ function sanitize(value: string): string {
   return value
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[email]')
     .replace(/\b01[016789][-\s]?\d{3,4}[-\s]?\d{4}\b/g, '[phone]')
+    .replace(/\b\d{6}[-\s]?[1-4]\d{6}\b/g, '[resident-id]')
     .slice(0, 1500);
 }
 
@@ -40,8 +41,13 @@ export const fcdLogClientError = onCall(
         .update(`${input.message}|${input.route}`)
         .digest('hex')
         .slice(0, 16);
+      const profileSnap = await db.doc(`fcUsers/${uid}`).get();
+      const profileData = profileSnap.data() ?? {};
+      const classroomId =
+        typeof profileData.classroomId === 'string' ? profileData.classroomId : null;
       await db.collection('fcClientErrors').add({
         uid,
+        classroomId,
         fingerprint,
         message: sanitize(input.message),
         stack: input.stack ? sanitize(input.stack) : null,

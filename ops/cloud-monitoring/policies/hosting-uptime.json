@@ -1,0 +1,39 @@
+{
+  "displayName": "P1 · FactCheck Hosting 업타임",
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "Hosting 업타임 체크 실패 (5분, true 비율 < 99%)",
+      "conditionThreshold": {
+        "filter": "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" resource.type=\"uptime_url\" metric.label.\"check_id\"=\"factcheck-hosting-prod-7oVp3AeDwAw\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_FRACTION_TRUE",
+            "crossSeriesReducer": "REDUCE_MEAN"
+          }
+        ],
+        "comparison": "COMPARISON_LT",
+        "thresholdValue": 0.99,
+        "duration": "300s",
+        "trigger": {
+          "count": 1
+        }
+      }
+    }
+  ],
+  "alertStrategy": {
+    "autoClose": "1800s"
+  },
+  "notificationChannels": [
+    "projects/teaching-lab-wbmaker2/notificationChannels/5974788083805517314"
+  ],
+  "documentation": {
+    "mimeType": "text/markdown",
+    "content": "FactCheck 운영 Hosting 업타임 체크가 5분 동안 실패했습니다. https://teaching-lab-factcheck.web.app/ 와 Hosting release를 확인하세요."
+  },
+  "userLabels": {
+    "app": "factcheck",
+    "severity": "p1"
+  }
+}

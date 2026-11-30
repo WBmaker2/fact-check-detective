@@ -72,6 +72,10 @@ export const generatedDraftSchema = z.object({
 
 export type GeneratedDraft = z.infer<typeof generatedDraftSchema>;
 
+/** 내 자료 모드에서는 교사 자료를 서버에 이미 저장하므로 AI가 자료를 다시 출력하지 않는다. */
+export const generatedSourcesDraftSchema = generatedDraftSchema.omit({ sources: true });
+export type GeneratedSourcesDraft = z.infer<typeof generatedSourcesDraftSchema>;
+
 const qualityScoresSchema = z.object({
   grounding: z.number().min(0).max(100),
   clarity: z.number().min(0).max(100),

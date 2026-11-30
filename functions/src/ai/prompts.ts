@@ -1,5 +1,5 @@
 import generateTemplate from '../../../shared/prompts/case.generate.v1.md';
-import generateSourcesTemplate from '../../../shared/prompts/case.generate.sources.v1.md';
+import generateSourcesTemplate from '../../../shared/prompts/case.generate.sources.v2.md';
 import qualityTemplate from '../../../shared/prompts/case.quality.v1.md';
 import evaluateTemplate from '../../../shared/prompts/case.evaluate.v1.md';
 import {

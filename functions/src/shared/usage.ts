@@ -137,6 +137,17 @@ export async function recordAiUsage(args: AiUsageContext & {
   );
 }
 
+function dateValue(value: unknown): Date | null {
+  if (!value) return null;
+  if (value instanceof Date) return value;
+  if (typeof value === 'object' && value !== null) {
+    const candidate = value as { toDate?: () => Date; seconds?: number };
+    if (typeof candidate.toDate === 'function') return candidate.toDate();
+    if (typeof candidate.seconds === 'number') return new Date(candidate.seconds * 1000);
+  }
+  return null;
+}
+
 export async function usageSummary(
   uid: string,
   classroomId?: string | null,
@@ -145,6 +156,7 @@ export async function usageSummary(
   month: { calls: number; costUsd: number };
   budget: { limitUsd: number; usedUsd: number; ratio: number };
   aiHealth: { total: number; success: number; fallback: number; error: number; fallbackRate: number };
+  ops: { clientErrors7d: number; lastCleanupAt: string | null; cleanupStale: boolean };
 }> {
   const today = kstDate();
   const month = kstMonth();
@@ -182,6 +194,25 @@ export async function usageSummary(
   const budgetData = budgetSnap.data() ?? {};
   const appBudgetUsed =
     budgetData.month === month ? Number(budgetData.costUsd ?? 0) : 0;
+
+  const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  let clientErrors7d = 0;
+  if (classroomId) {
+    const errors = await db.collection('fcClientErrors').where('classroomId', '==', classroomId).limit(300).get();
+    clientErrors7d = errors.docs.filter((doc) => {
+      const createdAt = dateValue(doc.data().createdAt);
+      return Boolean(createdAt && createdAt.getTime() >= cutoff);
+    }).length;
+  }
+
+  const cleanupSnap = await db.collection('fcAuditLogs').where('action', '==', 'cleanupExpired').limit(20).get();
+  let lastCleanupAt: Date | null = null;
+  for (const doc of cleanupSnap.docs) {
+    const createdAt = dateValue(doc.data().createdAt);
+    if (createdAt && (!lastCleanupAt || createdAt.getTime() > lastCleanupAt.getTime())) lastCleanupAt = createdAt;
+  }
+  const cleanupHours = lastCleanupAt ? (Date.now() - lastCleanupAt.getTime()) / (60 * 60 * 1000) : null;
+
   return {
     today: {
       calls: Number(todayData.calls ?? 0),
@@ -196,5 +227,10 @@ export async function usageSummary(
       ratio: Math.min(1, appBudgetUsed / limitUsd),
     },
     aiHealth: health,
+    ops: {
+      clientErrors7d,
+      lastCleanupAt: lastCleanupAt?.toISOString() ?? null,
+      cleanupStale: cleanupHours !== null && cleanupHours >= 36,
+    },
   };
 }

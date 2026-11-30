@@ -14,7 +14,7 @@ import { recordAiEvent } from '../shared/aiEvents';
 import { isMockMode } from '../ai/opencode';
 import { callStructured } from '../ai/parse';
 import { buildGenerateFromSourcesMessages, buildGenerateMessages } from '../ai/prompts';
-import { generatedDraftSchema, type GeneratedDraft } from '../ai/schemas';
+import { generatedDraftSchema, generatedSourcesDraftSchema, type GeneratedDraft } from '../ai/schemas';
 import { mockGenerateDraft } from '../ai/mock';
 import { GRADE_ERROR_TYPES, type CaseAnswerKey, type CaseGenerateRequest, type FactCase } from '../../../shared/contracts/case';
 import { validateCaseBundle } from '../../../shared/scoring';
@@ -60,36 +60,52 @@ export const fcdCaseGenerate = onCall(
       await checkDailyQuota(profile.uid, 'teacher');
       await checkBudget();
 
+      const preparedTeacherSources = (input.teacherSources ?? []).map((source, index) => ({
+        ...source,
+        id: `s${index + 1}`,
+        origin: 'teacher' as const,
+      }));
+      const aiArgs = {
+        sessionId: `generate-${profile.uid}-${Date.now()}`,
+        requestId,
+        effort: 'none' as const,
+        temperature: 0.7,
+        maxTokens: 8000,
+        usageContext: {
+          uid: profile.uid,
+          kind: 'teacher' as const,
+          feature: isSourcesMode ? 'case_generate_sources' : 'case_generate',
+          classroomId: profile.classroomId,
+        },
+        deadlineAt: Date.now() + 100_000,
+      };
+
       let draft: GeneratedDraft;
       const aiStartedAt = Date.now();
       if (isMockMode()) {
         draft = mockGenerateDraft(input);
       } else {
         try {
-          draft = await callStructured({
-            schema: generatedDraftSchema,
-            messages: isSourcesMode
-              ? buildGenerateFromSourcesMessages({
-                  topic: input.topic,
-                  grade: input.grade,
-                  difficulty: input.difficulty,
-                  errorTypes: input.errorTypes,
-                  teacherSources: input.teacherSources ?? [],
-                })
-              : buildGenerateMessages(input),
-            sessionId: `generate-${profile.uid}-${Date.now()}`,
-            requestId,
-            effort: 'none',
-            temperature: 0.7,
-            maxTokens: 8000,
-            usageContext: {
-              uid: profile.uid,
-              kind: 'teacher',
-              feature: isSourcesMode ? 'case_generate_sources' : 'case_generate',
-              classroomId: profile.classroomId,
-            },
-            deadlineAt: Date.now() + 100_000,
-          });
+          if (isSourcesMode) {
+            const parsed = await callStructured({
+              ...aiArgs,
+              schema: generatedSourcesDraftSchema,
+              messages: buildGenerateFromSourcesMessages({
+                topic: input.topic,
+                grade: input.grade,
+                difficulty: input.difficulty,
+                errorTypes: input.errorTypes,
+                teacherSources: input.teacherSources ?? [],
+              }),
+            });
+            draft = { ...parsed, sources: preparedTeacherSources };
+          } else {
+            draft = await callStructured({
+              ...aiArgs,
+              schema: generatedDraftSchema,
+              messages: buildGenerateMessages(input),
+            });
+          }
           await recordAiEvent({
             uid: profile.uid,
             classroomId: profile.classroomId,
@@ -113,11 +129,7 @@ export const fcdCaseGenerate = onCall(
       const caseRef = db.collection('fcCases').doc();
       const caseNumber = await allocateCaseNumber(profile.classroomId);
       const sources = isSourcesMode
-        ? (input.teacherSources ?? []).map((source, index) => ({
-            ...source,
-            id: `s${index + 1}`,
-            origin: 'teacher' as const,
-          }))
+        ? preparedTeacherSources
         : draft.sources.map((source) => ({ ...source, origin: 'ai' as const }));
       const factCase: FactCase = {
         id: caseRef.id,
@@ -136,7 +148,7 @@ export const fcdCaseGenerate = onCall(
         estimatedMinutes: draft.case.estimatedMinutes,
         status: 'review',
         fictional: true,
-        promptVersion: isSourcesMode ? 'case.generate.sources.v1' : 'case.generate.v1',
+        promptVersion: isSourcesMode ? 'case.generate.sources.v2' : 'case.generate.v1',
       };
 
       const answerKey: CaseAnswerKey = {

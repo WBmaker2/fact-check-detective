@@ -116,6 +116,29 @@ export function TeacherGuide() {
             <li>검증과 품질 검사를 통과하면 승인하고 공개합니다.</li>
           </ol>
           <p className="tiny muted">AI가 만든 사건은 자동 공개되지 않습니다. 실제 인물·단체·민감 소재가 없는지 반드시 확인하세요.</p>
+          <div className="guide-grid" style={{ marginTop: 14 }}>
+            <PaperCard className="guide-card">
+              <h3>PDF·DOCX 자료로 만들기</h3>
+              <p>
+                내 자료로 만들기에서 PDF·DOCX 파일을 고르면 브라우저가 텍스트만 추출합니다. 파일당 5MB, 최대 5개까지
+                넣을 수 있어요.
+              </p>
+            </PaperCard>
+            <PaperCard className="guide-card">
+              <h3>추출한 텍스트 확인</h3>
+              <p>
+                미리보기에서 제목·발행처·날짜·본문을 고치고, 개인정보로 보이는 부분은 지운 뒤 자료 카드로 추가하세요.
+                원본 파일은 서버에 저장되지 않습니다.
+              </p>
+            </PaperCard>
+            <PaperCard className="guide-card">
+              <h3>추출이 안 될 때</h3>
+              <p>
+                암호 PDF·스캔 PDF·손상된 DOCX는 읽지 못할 수 있어요. 이때는 “직접 붙여넣기”로 자료 본문을 넣으면
+                그대로 수업을 만들 수 있습니다.
+              </p>
+            </PaperCard>
+          </div>
         </section>
 
         <section className="guide-section">

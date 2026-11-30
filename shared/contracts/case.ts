@@ -554,4 +554,9 @@ export interface UsageSummaryResponse {
   dailyLimit: number;
   budget: { limitUsd: number; usedUsd: number; ratio: number };
   aiHealth: AiHealthSummary;
+  ops: {
+    clientErrors7d: number;
+    lastCleanupAt: string | null;
+    cleanupStale: boolean;
+  };
 }

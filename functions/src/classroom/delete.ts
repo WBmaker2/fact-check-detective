@@ -62,13 +62,14 @@ export const fcdDeleteClassroom = onCall(
         throw appError('INVALID_INPUT', '학급 코드가 일치하지 않아요.', requestId);
       }
 
-      const [cases, sessions, rejoinCodes, users, usage, aiEvents] = await Promise.all([
+      const [cases, sessions, rejoinCodes, users, usage, aiEvents, clientErrors] = await Promise.all([
         deleteCases(profile.classroomId),
         deleteQuery(db.collection('fcCaseSessions').where('classroomId', '==', profile.classroomId)),
         deleteQuery(db.collection('fcRejoinCodes').where('classroomId', '==', profile.classroomId)),
         deleteQuery(db.collection('fcUsers').where('classroomId', '==', profile.classroomId)),
         deleteQuery(db.collection('fcAiUsage').where('classroomId', '==', profile.classroomId)),
         deleteQuery(db.collection('fcAiEvents').where('classroomId', '==', profile.classroomId)),
+        deleteQuery(db.collection('fcClientErrors').where('classroomId', '==', profile.classroomId)),
       ]);
 
       // 교사 프로필은 남기고 학급 연결만 해제한다. (users 삭제 루프에서 함께 지워졌을 수 있음)
@@ -97,6 +98,7 @@ export const fcdDeleteClassroom = onCall(
         deletedUsers: users,
         deletedUsage: usage,
         deletedAiEvents: aiEvents,
+        deletedClientErrors: clientErrors,
         createdAt: FieldValue.serverTimestamp(),
       });
 
@@ -105,7 +107,7 @@ export const fcdDeleteClassroom = onCall(
         requestId,
         uid,
         durationMs: Date.now() - startedAt,
-        meta: { classroomId: profile.classroomId, cases, sessions, users },
+        meta: { classroomId: profile.classroomId, cases, sessions, users, clientErrors },
       });
 
       return { deleted: true };

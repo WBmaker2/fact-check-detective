@@ -454,7 +454,19 @@ export function CaseEditor() {
                       <label className="field"><span>날짜</span><input className="input" value={source.date} onChange={(event) => patchSource(index, { date: event.target.value })} /></label>
                     </div>
                     <label className="field"><span>제목</span><input className="input" value={source.title} onChange={(event) => patchSource(index, { title: event.target.value })} /></label>
-                    <label className="field"><span>본문</span><textarea className="textarea" rows={6} value={source.body} onChange={(event) => patchSource(index, { body: event.target.value })} /></label>
+                    <label className="field">
+                      <div className="row row--between">
+                        <span>본문</span>
+                        <span className="tiny muted">{source.body.length.toLocaleString('ko-KR')} / 2,000자</span>
+                      </div>
+                      <textarea
+                        className="textarea"
+                        rows={6}
+                        value={source.body}
+                        onChange={(event) => patchSource(index, { body: event.target.value.slice(0, 2000) })}
+                        maxLength={2000}
+                      />
+                    </label>
                     <label className="field"><span>신뢰도</span><select className="input" value={source.reliability} onChange={(event) => patchSource(index, { reliability: event.target.value as CaseSource['reliability'] })}><option value="primary">1차 자료</option><option value="secondary">2차 자료</option><option value="opinion">의견 자료</option></select></label>
                   </PaperCard>
                 ))}

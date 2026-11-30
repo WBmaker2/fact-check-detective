@@ -1,0 +1,47 @@
+{
+  "displayName": "P1 · FactCheck Functions 5xx 비율",
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "Cloud Functions 5xx 비율 > 10% (10분)",
+      "conditionThreshold": {
+        "filter": "metric.type=\"run.googleapis.com/request_count\" resource.type=\"cloud_run_revision\" resource.label.\"service_name\"=monitoring.regex.full_match(\"fcd.*\") metric.label.\"response_code_class\"=\"5xx\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "600s",
+            "perSeriesAligner": "ALIGN_RATE",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ],
+        "denominatorFilter": "metric.type=\"run.googleapis.com/request_count\" resource.type=\"cloud_run_revision\" resource.label.\"service_name\"=monitoring.regex.full_match(\"fcd.*\")",
+        "denominatorAggregations": [
+          {
+            "alignmentPeriod": "600s",
+            "perSeriesAligner": "ALIGN_RATE",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 0.1,
+        "duration": "0s",
+        "trigger": {
+          "count": 1
+        }
+      }
+    }
+  ],
+  "alertStrategy": {
+    "autoClose": "1800s"
+  },
+  "notificationChannels": [
+    "projects/teaching-lab-wbmaker2/notificationChannels/5974788083805517314"
+  ],
+  "documentation": {
+    "mimeType": "text/markdown",
+    "content": "FactCheck Functions 5xx 비율이 10분 동안 10%를 넘었습니다. 최근 Functions 배포·로그·Firestore 상태를 확인하세요. 런북: docs/OPERATIONS.md 5.3, 5.4."
+  },
+  "userLabels": {
+    "app": "factcheck",
+    "severity": "p1"
+  }
+}
