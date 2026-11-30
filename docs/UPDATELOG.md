@@ -11,7 +11,10 @@
 - 교사 CSV에 시작·제출 시각, 소요 시간, recall·precision·evidence·classification·reasoning, quoteFound 지표를 추가했습니다.
 - `npm run pilot:report` 명령을 추가했습니다. 학급 코드와 기간을 지정하면 완료율·평균 소요 시간·점수·quoteFound·AI 폴백을 파일럿 성공 기준과 비교해 Markdown/JSON으로 보여 줍니다.
 - 파일럿 리포트 집계와 CSV 계산 단위 테스트를 추가해 전체 단위 테스트 58개가 통과했습니다. 에뮬레이터 합성 세션 4개로 CLI 출력도 확인했습니다.
-- 파일럿 리포트·CSV 추가분은 아직 dev/운영에 배포하지 않았습니다. 필요하면 `npm run deploy:dev`로 먼저 반영합니다.
+- 파일럿 리포트·CSV 추가분을 dev·운영에 배포했습니다. 배포 전 단위 테스트 58개, TypeScript 검사, Functions typecheck, 빌드, 파일 업로드 E2E 5개를 확인했습니다.
+- dev 교사 대시보드가 정상 로드되는 것을 실제 브라우저로 확인했습니다.
+  - dev: https://teaching-lab-factcheck-dev.web.app/
+  - 운영: https://teaching-lab-factcheck.web.app/
 
 ## 2026-11-30
 

@@ -172,6 +172,7 @@ npm run pilot:report -- --code TEST01 --days 14 --out pilot-report.md
 | 파일럿 집계 단위 테스트 | 완료 | 완료율·소요 시간·평균 점수·quoteFound·사건별·날짜별·빈 데이터, 전체 58개 통과 |
 | 에뮬레이터 확인 | 완료 | 합성 4개 세션으로 JSON 리포트 생성 |
 | 빌드·타입 검사 | 완료 | `npx tsc --noEmit`, Functions typecheck, `npm run build:dev` |
+| dev·운영 배포 | 완료 | 2026-12-01 배포, dev 대시보드 실제 브라우저 확인 |
 | P1 알림 테스트 | 미실시 | 운영 권한 필요 |
 | 백업 복구 리허설 | 미실시 | 운영 권한 필요 |
 | 4학년 파일럿 | 미실시 | 교사·학급 필요 |

@@ -395,4 +395,4 @@ Cloud Monitoring P1 정책이 실제 장애 상황에서 알림을 보내는지 
 ### 다음 단계
 
 - 파일럿 우선 Phase 4 계획을 `docs/PHASE-4-PLAN.md`에 정리했습니다.
-- 1순위로 교사 CSV와 `npm run pilot:report` 파일럿 리포트 자동화를 구현했습니다.
+- 1순위로 교사 CSV와 `npm run pilot:report` 파일럿 리포트 자동화를 구현하고 dev·운영에 배포했습니다.
