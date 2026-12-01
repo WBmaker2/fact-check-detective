@@ -109,6 +109,26 @@ try {
     env,
   });
   exitCode = test.status ?? 1;
+
+  // 5명 학생 리허설이 만든 세션으로 파일럿 리포트까지 생성해 실제 집계를 확인한다.
+  if (exitCode === 0) {
+    const report = spawnSync(
+      'npx',
+      ['tsx', 'scripts/pilot-report.ts', '--code', 'TEST01', '--days', '1', '--out', 'test-results/pilot-report.md'],
+      {
+        stdio: 'inherit',
+        env: {
+          ...env,
+          FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080',
+          GCLOUD_PROJECT: PROJECT,
+        },
+      },
+    );
+    if (report.status !== 0) {
+      console.error('5명 리허설 파일럿 리포트 생성에 실패했어요.');
+      exitCode = report.status ?? 1;
+    }
+  }
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   exitCode = 1;

@@ -173,6 +173,9 @@ npm run pilot:report -- --code TEST01 --days 14 --out pilot-report.md
 | 에뮬레이터 확인 | 완료 | 합성 4개 세션으로 JSON 리포트 생성 |
 | 빌드·타입 검사 | 완료 | `npx tsc --noEmit`, Functions typecheck, `npm run build:dev` |
 | dev·운영 배포 | 완료 | 2026-12-01 배포, dev 대시보드 실제 브라우저 확인 |
-| P1 알림 테스트 | 미실시 | 운영 권한 필요 |
-| 백업 복구 리허설 | 미실시 | 운영 권한 필요 |
-| 4학년 파일럿 | 미실시 | 교사·학급 필요 |
+| P1 알림 발화 테스트 | 완료 | 2026-12-01 16:49 KST incident 발생·CLOSED 확인, 테스트 정책·업타임 체크 삭제. 이메일 수신은 메일함 확인 필요 |
+| P1 테스트 자동화 | 완료 | `npm run ops:p1-test` — 임시 업타임 체크·정책 생성, incident 확인, 자동 삭제 |
+| 백업 export·복구 리허설 | 완료 | 2026-12-01 임시 버킷 export → `factcheck-restore-test` import → `fcUsers`·`fcOpsDaily`·`fcAuditLogs` 확인 → 임시 DB·버킷 삭제 |
+| 상시 일일 백업 | 미실시 | 별도 보관 버킷·14일 보관·자동 스케줄은 운영 정책 결정 후 설정 |
+| 5명 학생 기술 리허설 | 완료 | 에뮬레이터에서 5명 입장→인용→제출→보고서 완주, `pilot:report` 자동 생성(완료율 100%, quoteFound 5/5) |
+| 4학년 실제 파일럿 | 미실시 | 교사·학급 필요. 기술 리허설과 별개 |

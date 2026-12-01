@@ -208,9 +208,10 @@ P1 정책은 코드가 아니라 Cloud Monitoring 콘솔 설정이므로, 실제
 
 | 날짜 | 정책 이름 | 알림 발생 시각 | 이메일 수신 시각 | 담당 | 비고 |
 |---|---|---|---|---|---|
-|  |  |  |  |  |  |
+| 2026-12-01 | P1 TEST · FactCheck P1 test 20261201074409 | 2026-12-01 16:49:07 KST | 메일함 확인 필요 | 자동 테스트 | 테스트용 업타임 체크·정책 삭제 완료, incident CLOSED |
 
-- 실제 이메일 수신 확인은 운영 담당자만 할 수 있습니다. 코드 배포만으로는 완료되지 않습니다.
+- `npm run ops:p1-test`로 같은 테스트를 다시 실행할 수 있습니다. Firebase CLI 로그인 계정의 권한을 사용하며, 테스트가 끝나면 임시 업타임 체크와 정책을 자동 삭제합니다.
+- 2026-12-01 테스트는 `FactCheck Ops Email` 채널로 incident가 발생한 것까지 확인했습니다. 실제 이메일 수신 시각은 운영 담당자가 메일함에서 확인해야 합니다.
 - Slack을 함께 쓴다면 `OPS_SLACK_WEBHOOK_URL`을 설정하고 `fcdOpsAlertScan`의 P2 테스트 알림도 한 번 확인합니다.
 
 ---
@@ -297,6 +298,15 @@ gcloud firestore export gs://YOUR-OPS-BACKUP-BUCKET/factcheck/$(date +%F) \
   --database factcheck
 ```
 
+### 2026-12-01 복구 리허설 기록
+
+- 테스트 버킷: `gs://teaching-lab-wbmaker2-factcheck-backup-test-20261201` (리허설 후 삭제)
+- export: `factcheck` DB → `gs://.../factcheck/2026-12-01` (2026-12-01 16:55 KST)
+- 복구 DB: `factcheck-restore-test` (리허설 후 삭제)
+- 복구 확인: `fcUsers` 1건, `fcOpsDaily` 1건, `fcAuditLogs` 1건, 컬렉션 3개
+- 정리: 테스트 DB와 버킷을 모두 삭제해 운영 자원을 남기지 않음
+- 남은 운영 작업: 상시 일일 export용 별도 버킷과 14일 보관·월 1회 6개월 보관 정책, 자동 실행 스케줄은 아직 설정하지 않았습니다.
+
 ### 롤백
 
 1. Hosting: Firebase Console → Hosting → Release history에서 이전 release로 롤백
@@ -346,10 +356,12 @@ gcloud firestore export gs://YOUR-OPS-BACKUP-BUCKET/factcheck/$(date +%F) \
 - [ ] P3 fingerprint가 하루 50건 초과 시 `fcdOpsDaily` 로그·관리자 화면에 표시되는지
 - [ ] Slack 웹훅이 설정됐다면 테스트 메시지 도착
 - [ ] Cloud Monitoring 대시보드에 Functions·Hosting·Firestore·App Check 지표
-- [ ] P1 알림 정책 테스트 알림
+- [x] P1 알림 정책 테스트 알림 (2026-12-01 incident 발생·CLOSED)
+- [ ] P1 알림 이메일 수신함 확인
 - [ ] 예산 80% 알림 테스트(테스트 예산 사용)
 - [ ] 정리 작업 누락 알림 테스트
-- [ ] 백업 export 1회와 복구 리허설 1회
+- [x] 백업 export 1회와 복구 리허설 1회 (2026-12-01, 테스트 DB·버킷 삭제)
+- [ ] 상시 일일 export 버킷·보관 정책·자동 스케줄 설정
 - [ ] 교사 화면의 AI 안정성·화면 오류·마지막 정리 시각 확인
 
 > Cloud Monitoring 대시보드와 P1 알림은 콘솔 설정이 필요합니다. 앱 코드만 배포했다고 자동 생성되지 않습니다.

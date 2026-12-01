@@ -16,6 +16,7 @@
     "seed:emulator": "node scripts/seed-emulator.mjs",
     "ops:report": "node scripts/ops-report.mjs",
     "pilot:report": "tsx scripts/pilot-report.ts",
+    "ops:p1-test": "node scripts/p1-alert-test.mjs",
     "functions:build": "npm --prefix functions run build",
     "functions:typecheck": "npm --prefix functions run typecheck",
     "test": "vitest run",

@@ -127,12 +127,13 @@ npm run build:dev
 - 점수 계산, 인용문 정규화, 기본 사건 4개의 근거 검증 테스트가 포함되어 있습니다.
 - PDF·DOCX·HWP·HWPX 텍스트 추출, 파일 형식·크기 검증, 개인정보 패턴 경고, 2,000자 절단, 파일 나누기 테스트가 포함되어 있습니다.
 - 에뮬레이터 수동 점검: 학생 입장 → 주장 표시 → 자료 인용 → 힌트 → 제출 → 보고서, 교사 로그인 → 사건 생성 → 공개 → 학생 기록.
-- 파일 업로드 E2E: `npm run test:e2e`가 에뮬레이터와 Vite를 자동으로 띄우고, DOCX·PDF·HWPX·HWP 추출, 미리보기, Esc 닫기, 암호 PDF 오류, 2,000자 절단, 파일 나누기, 자료 라이브러리를 확인한 뒤 프로세스를 정리합니다. 처음 한 번은 `npx playwright install chromium`으로 브라우저를 설치하세요. CI는 `.github/workflows/verify.yml`에서 실행됩니다.
+- 파일 업로드·학생 흐름 E2E: `npm run test:e2e`가 에뮬레이터와 Vite를 자동으로 띄우고, DOCX·PDF·HWPX·HWP 추출, 미리보기, Esc 닫기, 암호 PDF 오류, 2,000자 절단, 파일 나누기, 자료 라이브러리, 5명 학생 입장→인용→제출→보고서를 확인합니다. 마지막에는 5명 리허설 세션으로 `pilot-report.md`도 자동 생성합니다. 처음 한 번은 `npx playwright install chromium`으로 브라우저를 설치하세요. CI는 `.github/workflows/verify.yml`에서 실행됩니다.
 - 배포 전 전체 검증: `npm run verify:release` (단위 테스트·타입 검사·Functions typecheck·build:dev·E2E).
 - Firestore 규칙 확인: 학생은 `fcCaseAnswers`를 읽을 수 없고, `fcCaseSessions` 쓰기는 Functions만 가능합니다.
 - 보존: 매일 03:00(KST)에 30일 지난 수사 기록과 90일 지난 AI 사용량을 자동 삭제합니다. 교사는 학생 기록 화면에서 개별 기록을 즉시 삭제할 수 있습니다.
 - 운영 리포트: `npm run ops:report -- --project teaching-lab-wbmaker2 --days 7` (`gcloud auth application-default login` 필요)
 - 파일럿 리포트: `npm run pilot:report -- --code <학급코드> --days 14 --out pilot-report.md` — 완료율, 소요 시간, recall·precision·evidence, quoteFound, AI 폴백을 성공 기준과 비교합니다.
+- P1 알림 발화 테스트: `npm run ops:p1-test` — 일부러 실패하는 테스트용 업타임 체크와 임시 정책을 만들고 incident 발생을 확인한 뒤 자동 삭제합니다. Firebase CLI 로그인 계정 권한이 필요합니다.
 - 관리자 운영 화면: 교사 계정 중 `ADMIN_EMAILS`에 등록된 관리자만 `/admin/ops`에서 최근 7일 일일 요약, 주간 요약, P3 fingerprint, 알림 이력을 봅니다.
 - 파일 원본은 Firebase Storage에 저장하지 않습니다. PDF·DOCX·HWP·HWPX는 브라우저에서 텍스트만 추출하고, 교사 확인 뒤 `teacherSources`로 전송합니다. 자료 라이브러리에는 본문 텍스트만 저장됩니다.
 
