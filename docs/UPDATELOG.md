@@ -6,7 +6,7 @@
 - 운영 배포 페이지에서 새 업데이트 내역이 보이는 것을 확인했습니다.
   - dev: https://teaching-lab-factcheck-dev.web.app/
   - 운영: https://teaching-lab-factcheck.web.app/
-- 실제 P1 알림 발화·이메일 수신 테스트, 4학년 학급 파일럿, 백업 복구 리허설은 운영 담당자·교사가 실제 환경에서 진행해야 합니다.
+- 이 배포 시점에는 P1 알림 발화 테스트·백업 복구 리허설·4학년 파일럿이 남아 있었고, 같은 날 아래 작업으로 P1·백업을 완료했습니다.
 - 파일럿 우선 Phase 4 계획을 `docs/PHASE-4-PLAN.md`로 정리했습니다.
 - 교사 CSV에 시작·제출 시각, 소요 시간, recall·precision·evidence·classification·reasoning, quoteFound 지표를 추가했습니다.
 - `npm run pilot:report` 명령을 추가했습니다. 학급 코드와 기간을 지정하면 완료율·평균 소요 시간·점수·quoteFound·AI 폴백을 파일럿 성공 기준과 비교해 Markdown/JSON으로 보여 줍니다.
