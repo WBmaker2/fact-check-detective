@@ -76,7 +76,7 @@ npm run ops:report -- --project teaching-lab-wbmaker2 --days 7
 
 - Firebase Hosting은 Cloud Monitoring에 5xx 비율 지표를 제공하지 않습니다. 그래서 계획의 “Hosting 5xx 2%” 대신 **운영 URL 업타임 체크**를 P1로 두었습니다. 대시보드의 Hosting 차트는 제공되는 전송량·저장공간 지표입니다.
 - App Check·5xx 차트는 해당 트래픽이 발생하기 전까지 비어 있을 수 있습니다. 정책은 사용 설정된 상태입니다.
-- 실제 P1 알림 발화·이메일 수신 테스트는 운영 담당자가 한 번 확인해야 합니다.
+- 실제 P1 알림 발화·이메일 수신 테스트는 2026-12-01 완료했습니다. 테스트용 정책·업타임 체크는 삭제했습니다.
 
 ---
 
@@ -208,10 +208,10 @@ P1 정책은 코드가 아니라 Cloud Monitoring 콘솔 설정이므로, 실제
 
 | 날짜 | 정책 이름 | 알림 발생 시각 | 이메일 수신 시각 | 담당 | 비고 |
 |---|---|---|---|---|---|
-| 2026-12-01 | P1 TEST · FactCheck P1 test 20261201074409 | 2026-12-01 16:49:07 KST | 메일함 확인 필요 | 자동 테스트 | 테스트용 업타임 체크·정책 삭제 완료, incident CLOSED |
+| 2026-12-01 | P1 TEST · FactCheck P1 test 20261201074409 | 2026-12-01 16:49:07 KST | 2026-12-01 수신 확인 | 자동 테스트 | 테스트용 업타임 체크·정책 삭제 완료, incident CLOSED |
 
 - `npm run ops:p1-test`로 같은 테스트를 다시 실행할 수 있습니다. Firebase CLI 로그인 계정의 권한을 사용하며, 테스트가 끝나면 임시 업타임 체크와 정책을 자동 삭제합니다.
-- 2026-12-01 테스트는 `FactCheck Ops Email` 채널로 incident가 발생한 것까지 확인했습니다. 실제 이메일 수신 시각은 운영 담당자가 메일함에서 확인해야 합니다.
+- 2026-12-01 테스트는 `FactCheck Ops Email` 채널로 incident가 발생하고 이메일이 수신된 것까지 확인했습니다. 메일에는 정책 이름, 발생 시각, check_id, 프로젝트가 표시되며 학생 이름·판정 원문은 없습니다.
 - Slack을 함께 쓴다면 `OPS_SLACK_WEBHOOK_URL`을 설정하고 `fcdOpsAlertScan`의 P2 테스트 알림도 한 번 확인합니다.
 
 ---
@@ -357,7 +357,7 @@ gcloud firestore export gs://YOUR-OPS-BACKUP-BUCKET/factcheck/$(date +%F) \
 - [ ] Slack 웹훅이 설정됐다면 테스트 메시지 도착
 - [ ] Cloud Monitoring 대시보드에 Functions·Hosting·Firestore·App Check 지표
 - [x] P1 알림 정책 테스트 알림 (2026-12-01 incident 발생·CLOSED)
-- [ ] P1 알림 이메일 수신함 확인
+- [x] P1 알림 이메일 수신함 확인 (2026-12-01)
 - [ ] 예산 80% 알림 테스트(테스트 예산 사용)
 - [ ] 정리 작업 누락 알림 테스트
 - [x] 백업 export 1회와 복구 리허설 1회 (2026-12-01, 테스트 DB·버킷 삭제)

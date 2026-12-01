@@ -16,7 +16,8 @@
   - dev: https://teaching-lab-factcheck-dev.web.app/
   - 운영: https://teaching-lab-factcheck.web.app/
 - P1 알림 발화 테스트를 실제 운영 프로젝트에서 실행했습니다. 테스트용 업타임 체크와 임시 정책을 만들고, 2026-12-01 16:49:07 KST에 incident가 발생한 뒤 CLOSED 된 것을 확인했습니다. 테스트 정책·업타임 체크는 즉시 삭제했습니다.
-- 이메일 수신 시각은 운영 담당자가 `FactCheck Ops Email` 메일함에서 확인해야 합니다. 알림 문구에는 학생 이름·판정 원문이 없습니다.
+- `FactCheck Ops Email`로 P1 테스트 알림이 실제 수신된 것을 확인했습니다. 메일에는 정책 이름·발생 시각·check_id·프로젝트가 표시되며 학생 이름·판정 원문은 없습니다.
+- 수신한 메일의 정책 이름(`P1 TEST · FactCheck P1 test 20261201074409`), 발생 시각(2026-12-01 07:49 UTC = 16:49 KST), `check_id`(`factcheck-p1-test-20261201074409-mUa78umD6HU`), 프로젝트(`teaching-lab-wbmaker2`)가 테스트 기록과 일치함을 확인했습니다.
 - P1 알림 테스트를 반복 실행할 수 있는 `npm run ops:p1-test` 스크립트를 추가했습니다. 테스트 후 임시 리소스를 자동 삭제합니다.
 - Firestore 백업·복구 리허설을 완료했습니다. 임시 버킷에 `factcheck` DB를 export하고 `factcheck-restore-test` DB로 import해 `fcUsers`·`fcOpsDaily`·`fcAuditLogs` 문서를 확인한 뒤 테스트 DB와 버킷을 삭제했습니다.
 - 상시 일일 export용 별도 버킷·14일 보관·자동 스케줄은 아직 설정하지 않았습니다. 운영 정책을 정한 뒤 별도 작업으로 진행해야 합니다.
