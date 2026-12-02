@@ -23,7 +23,7 @@
 
 - 학생: 학급 코드 입장, 이어하기 코드, 기사·자료 읽기, 글자 크기·읽어주기·낱말 도우미, 의심 표시, 근거 인용, 힌트, 제출, 수사 보고서
 - 교사: 학급 생성·수정·삭제, 기본 사건 4개, AI 사건 생성(주제/내 자료), PDF·DOCX·HWP·HWPX 텍스트 추출, 수정 에디터, 품질 검사, 공개, 대시보드, 파일럿 CSV, 교사 가이드, AI 사용량, 자료 라이브러리, 파일 나누기
-- 운영: 일일 운영 요약(`fcdOpsDaily`), 주간 운영 요약(`fcdOpsWeekly`), 15분 알림 점검(`fcdOpsAlertScan`), 관리자 운영 화면(`/admin/ops`), 학급 파일럿 리포트(`npm run pilot:report`), 교사 화면 AI 안정성·예산·화면 오류·정리 상태
+- 운영: 최고 관리자(마스터) 계정, 교사 Google 계정 허용 목록 등록·수정·삭제(`/admin/teachers`), 일일 운영 요약(`fcdOpsDaily`), 주간 운영 요약(`fcdOpsWeekly`), 15분 알림 점검(`fcdOpsAlertScan`), 관리자 운영 화면(`/admin/ops`), 학급 파일럿 리포트(`npm run pilot:report`), 교사 화면 AI 안정성·예산·화면 오류·정리 상태
 
 ## 핵심 원칙
 
@@ -111,7 +111,8 @@ npm run dev
 - 데모 교사: `teacher@example.com` / `factcheck1234`
 - 데모 관리자: `admin@example.com` / `factcheck1234` (시드에 `role: admin` 프로필 포함)
 - `.env.local`에 `VITE_USE_EMULATORS=1`이 있어야 에뮬레이터에 연결됩니다. 관리자 로그인 버튼을 보려면 `VITE_DEV_ADMIN_EMAIL`·`VITE_DEV_ADMIN_PASSWORD`도 넣으세요.
-- 운영 관리자 계정은 Functions 환경 변수 `ADMIN_EMAILS`에 쉼표로 구분해 등록합니다. 예: `ADMIN_EMAILS=ops@school.kr`
+- 운영 최고 관리자(마스터) 계정은 `ketarou85@gmail.com`입니다. 관리자로 로그인하면 `/admin/teachers`에서 교사 Google 계정을 등록·수정·삭제할 수 있습니다.
+- 추가 관리자가 필요하면 Functions 환경 변수 `ADMIN_EMAILS`에 쉼표로 구분해 등록합니다. 예: `ADMIN_EMAILS=ops@school.kr`
 - `build:dev`·`build:prod`·배포 스크립트는 `VITE_USE_EMULATORS=0`을 강제하므로, 실수로 에뮬레이터 빌드가 배포되지 않습니다. 그래도 `.env.local`은 커밋하지 마세요.
 - 로그인 화면의 `개발용 교사 로그인 (에뮬레이터)` 버튼은 dev + 에뮬레이터일 때만 보입니다.
 
@@ -134,7 +135,8 @@ npm run build:dev
 - 운영 리포트: `npm run ops:report -- --project teaching-lab-wbmaker2 --days 7` (`gcloud auth application-default login` 필요)
 - 파일럿 리포트: `npm run pilot:report -- --code <학급코드> --days 14 --out pilot-report.md` — 완료율, 소요 시간, recall·precision·evidence, quoteFound, AI 폴백을 성공 기준과 비교합니다.
 - P1 알림 발화 테스트: `npm run ops:p1-test` — 일부러 실패하는 테스트용 업타임 체크와 임시 정책을 만들고 incident 발생을 확인한 뒤 자동 삭제합니다. Firebase CLI 로그인 계정 권한이 필요합니다.
-- 관리자 운영 화면: 교사 계정 중 `ADMIN_EMAILS`에 등록된 관리자만 `/admin/ops`에서 최근 7일 일일 요약, 주간 요약, P3 fingerprint, 알림 이력을 봅니다.
+- 관리자 교사 계정: 최고 관리자(마스터)와 추가 관리자만 `/admin/teachers`에서 교사 Google 계정 허용 목록을 조회·등록·수정·삭제합니다. 사용을 중지하거나 삭제해도 기존 학급·사건·수사 기록은 남습니다.
+- 관리자 운영 화면: 관리자만 `/admin/ops`에서 최근 7일 일일 요약, 주간 요약, P3 fingerprint, 알림 이력을 봅니다.
 - 파일 원본은 Firebase Storage에 저장하지 않습니다. PDF·DOCX·HWP·HWPX는 브라우저에서 텍스트만 추출하고, 교사 확인 뒤 `teacherSources`로 전송합니다. 자료 라이브러리에는 본문 텍스트만 저장됩니다.
 
 ## 폴더 구조
@@ -163,4 +165,4 @@ docs/                구현·운영·파일럿 계획, 업데이트 내역
 - **스캔 PDF OCR:** 아직 넣지 않는다. 파일럿에서 스캔 PDF 수요가 확인되면 브라우저 OCR부터 검토한다. 지금은 텍스트가 없으면 직접 붙여넣기로 안내한다.
 - **학급 순위:** 넣지 않는다. 개인 성장과 학급 오류 유형 약점을 보여준다.
 - **AI 폴백:** AI 키가 없거나 실패하면 기본 사건과 규칙 채점으로 끝까지 플레이할 수 있다.
-- **운영 모니터링:** 앱 지표는 `fcAiEvents`·`fcClientErrors`·`fcSystem/aiBudget`·`fcOpsDaily`·`fcOpsWeekly`로 모은다. 관리자 화면은 `/admin/ops`이고, Cloud Monitoring 대시보드와 P1 알림은 콘솔에서 별도 설정한다. P3 fingerprint는 일일 요약과 관리자 화면에 표시한다.
+- **운영 모니터링:** 앱 지표는 `fcAiEvents`·`fcClientErrors`·`fcSystem/aiBudget`·`fcOpsDaily`·`fcOpsWeekly`로 모은다. 관리자 운영 화면은 `/admin/ops`이고, 교사 계정 관리는 `/admin/teachers`이다. Cloud Monitoring 대시보드와 P1 알림은 콘솔에서 별도 설정한다. P3 fingerprint는 일일 요약과 관리자 화면에 표시한다.

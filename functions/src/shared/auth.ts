@@ -32,15 +32,44 @@ export async function loadProfile(uid: string): Promise<FcUserProfile | null> {
   };
 }
 
+const DEFAULT_MASTER_ADMIN_EMAILS = ['ketarou85@gmail.com'];
+
+function emailList(value: string | undefined): string[] {
+  return (value ?? '')
+    .split(',')
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+/** 최고 관리자(마스터) 계정. 환경 변수로 바꾸지 않는 한 ketarou85@gmail.com 이다. */
+export function masterAdminEmails(): string[] {
+  const configured = emailList(process.env.MASTER_ADMIN_EMAILS);
+  return [...new Set(configured.length > 0 ? configured : DEFAULT_MASTER_ADMIN_EMAILS)];
+}
+
+/** 마스터 외에 추가로 관리자 권한을 준 계정. 에뮬레이터에서는 테스트 관리자도 포함한다. */
+export function additionalAdminEmails(): string[] {
+  const masters = new Set(masterAdminEmails());
+  const emulatorAdmins = process.env.FUNCTIONS_EMULATOR === 'true' ? ['admin@example.com'] : [];
+  return [...new Set([...emailList(process.env.ADMIN_EMAILS), ...emulatorAdmins])].filter(
+    (email) => !masters.has(email),
+  );
+}
+
+export function adminEmails(): string[] {
+  return [...new Set([...masterAdminEmails(), ...additionalAdminEmails()])];
+}
+
 export function isAdminEmail(email?: string | null): boolean {
   if (!email) return false;
   const normalized = email.trim().toLowerCase();
   if (!normalized) return false;
-  return (process.env.ADMIN_EMAILS ?? '')
-    .split(',')
-    .map((item) => item.trim().toLowerCase())
-    .filter(Boolean)
-    .includes(normalized);
+  return adminEmails().includes(normalized);
+}
+
+export function isMasterAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return masterAdminEmails().includes(email.trim().toLowerCase());
 }
 
 async function allowlistEntryActive(email: string): Promise<boolean> {

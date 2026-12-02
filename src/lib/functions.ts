@@ -40,6 +40,15 @@ import type {
   TeacherSignInResponse,
   UsageSummaryResponse,
 } from '../../shared/contracts/case';
+import type {
+  AdminTeacherCreateRequest,
+  AdminTeacherCreateResponse,
+  AdminTeacherDeleteRequest,
+  AdminTeacherDeleteResponse,
+  AdminTeacherListResponse,
+  AdminTeacherUpdateRequest,
+  AdminTeacherUpdateResponse,
+} from '../../shared/contracts/admin';
 
 async function call<Request, Response>(name: string, data: Request, timeout: number): Promise<Response> {
   await ensureAppCheckToken();
@@ -92,4 +101,12 @@ export const api = {
     call<DeleteSessionRequest, DeleteSessionResponse>('fcdDeleteSession', data, 20_000),
   usageSummary: () =>
     call<Record<string, never>, UsageSummaryResponse>('fcdUsageSummary', {}, 20_000),
+  adminTeacherList: () =>
+    call<Record<string, never>, AdminTeacherListResponse>('fcdAdminTeacherList', {}, 20_000),
+  adminTeacherCreate: (data: AdminTeacherCreateRequest) =>
+    call<AdminTeacherCreateRequest, AdminTeacherCreateResponse>('fcdAdminTeacherCreate', data, 20_000),
+  adminTeacherUpdate: (data: AdminTeacherUpdateRequest) =>
+    call<AdminTeacherUpdateRequest, AdminTeacherUpdateResponse>('fcdAdminTeacherUpdate', data, 20_000),
+  adminTeacherDelete: (data: AdminTeacherDeleteRequest) =>
+    call<AdminTeacherDeleteRequest, AdminTeacherDeleteResponse>('fcdAdminTeacherDelete', data, 20_000),
 };

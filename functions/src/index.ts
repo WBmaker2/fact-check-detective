@@ -21,6 +21,12 @@ import { fcdOpsDaily } from './ops/daily';
 import { fcdOpsWeekly } from './ops/weekly';
 import { fcdOpsAlertScan } from './ops/alerts';
 import { fcdLogClientError } from './shared/clientError';
+import {
+  fcdAdminTeacherCreate,
+  fcdAdminTeacherDelete,
+  fcdAdminTeacherList,
+  fcdAdminTeacherUpdate,
+} from './admin/teachers';
 
 export {
   fcdJoinClass,
@@ -47,4 +53,8 @@ export {
   fcdOpsWeekly,
   fcdOpsAlertScan,
   fcdLogClientError,
+  fcdAdminTeacherList,
+  fcdAdminTeacherCreate,
+  fcdAdminTeacherUpdate,
+  fcdAdminTeacherDelete,
 };

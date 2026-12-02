@@ -48,7 +48,7 @@ export function Login() {
 
   useEffect(() => {
     if (!loading && profile && (profile.role === 'teacher' || profile.role === 'admin') && profile.active !== false) {
-      navigate(from || (profile.role === 'admin' ? '/admin/ops' : '/teacher'), { replace: true });
+      navigate(from || (profile.role === 'admin' ? '/admin/teachers' : '/teacher'), { replace: true });
     }
   }, [loading, profile, navigate, from]);
 
@@ -63,7 +63,7 @@ export function Login() {
       await signInWithPopup(auth, provider);
       const result = await api.teacherSignIn();
       await refreshProfile();
-      navigate(from || (result.profile.role === 'admin' ? '/admin/ops' : '/teacher'), { replace: true });
+      navigate(from || (result.profile.role === 'admin' ? '/admin/teachers' : '/teacher'), { replace: true });
     } catch (caught) {
       const code = (caught as { code?: string })?.code;
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
@@ -117,7 +117,7 @@ export function Login() {
         import.meta.env.VITE_DEV_ADMIN_PASSWORD || 'factcheck1234',
       );
       await refreshProfile();
-      navigate('/admin/ops', { replace: true });
+      navigate('/admin/teachers', { replace: true });
     } catch (caught) {
       setError(toAppError(caught));
     } finally {

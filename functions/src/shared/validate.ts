@@ -183,6 +183,32 @@ export const caseCloneSchema = z.object({
   sourceCaseId: z.string().trim().min(1).max(128),
 });
 
+const teacherEmailSchema = z
+  .string()
+  .trim()
+  .min(5, '구글 계정 이메일을 다시 확인해 주세요.')
+  .max(120, '이메일은 120자까지 쓸 수 있어요.')
+  .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, '구글 계정 이메일을 다시 확인해 주세요.');
+
+const teacherNoteSchema = z.string().trim().max(100, '메모는 100자까지 쓸 수 있어요.');
+
+export const adminTeacherCreateSchema = z.object({
+  email: teacherEmailSchema,
+  note: teacherNoteSchema.optional(),
+  active: z.boolean().optional(),
+});
+
+export const adminTeacherUpdateSchema = z.object({
+  email: teacherEmailSchema,
+  nextEmail: teacherEmailSchema.optional(),
+  note: teacherNoteSchema.optional(),
+  active: z.boolean().optional(),
+});
+
+export const adminTeacherDeleteSchema = z.object({
+  email: teacherEmailSchema,
+});
+
 export function parseInput<T extends z.ZodType>(schema: T, data: unknown): z.infer<T> {
   const result = schema.safeParse(data);
   if (!result.success) {

@@ -66,9 +66,14 @@ export function SiteHeader() {
                   설정
                 </NavLink>
                 {profile?.role === 'admin' ? (
-                  <NavLink to="/admin/ops" onClick={() => setMenuOpen(false)}>
-                    운영
-                  </NavLink>
+                  <>
+                    <NavLink to="/admin/teachers" onClick={() => setMenuOpen(false)}>
+                      교사 관리
+                    </NavLink>
+                    <NavLink to="/admin/ops" onClick={() => setMenuOpen(false)}>
+                      운영
+                    </NavLink>
+                  </>
                 ) : null}
               </>
             ) : (

@@ -5775,6 +5775,269 @@ svg {
 }
 
 /* ------------------------------------------------------------------ */
+/* 관리자 교사 계정 관리                                               */
+/* ------------------------------------------------------------------ */
+.admin-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: -8px 0 18px;
+}
+
+.admin-nav__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--white);
+  font-size: 0.82rem;
+  font-weight: 800;
+  transition:
+    background 150ms ease-out,
+    color 150ms ease-out;
+}
+
+.admin-nav__item:hover {
+  background: var(--paper-2);
+}
+
+.admin-nav__item.is-active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.admin-room {
+  max-width: var(--teacher-width);
+}
+
+.admin-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.admin-alert .alert {
+  flex: 1;
+}
+
+.admin-stat-grid {
+  margin-bottom: 18px;
+}
+
+.admin-create {
+  margin-bottom: 14px;
+}
+
+.admin-create__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.admin-create h2,
+.admin-owners h2,
+.admin-list h2 {
+  margin-top: 4px;
+  font-size: 1.35rem;
+}
+
+.admin-create__head p {
+  margin-top: 5px;
+}
+
+.admin-create__form {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.2fr) minmax(180px, 0.8fr) auto;
+  align-items: end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.admin-create__form .btn {
+  min-height: 50px;
+}
+
+.admin-form-alert {
+  margin-top: 12px;
+}
+
+.admin-owners {
+  margin-bottom: 14px;
+}
+
+.admin-owners__head {
+  align-items: flex-start;
+}
+
+.admin-owners__list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-owners__list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 8px;
+  background: rgba(255, 253, 248, 0.62);
+}
+
+.admin-owners__list li .tag {
+  margin-left: auto;
+}
+
+.admin-list__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.admin-list__head p {
+  margin-top: 5px;
+}
+
+.admin-list__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.admin-search > svg {
+  position: absolute;
+  left: 12px;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+
+.admin-search .input {
+  width: 250px;
+  padding-left: 37px;
+  font-size: 0.88rem;
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+  margin-top: 15px;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 11px 9px;
+  border-bottom: 1.5px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.admin-table th {
+  color: var(--ink-soft);
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.admin-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-table__email {
+  display: block;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-table__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.admin-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.admin-danger-text {
+  color: var(--danger);
+}
+
+.admin-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 38px 16px;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.admin-empty strong {
+  color: var(--ink);
+}
+
+.admin-warning {
+  color: var(--stamp-deep);
+}
+
+@media (max-width: 900px) {
+  .admin-create__form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .admin-create__form .btn {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 680px) {
+  .admin-create__head,
+  .admin-list__head {
+    flex-direction: column;
+  }
+
+  .admin-create__form {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-list__tools,
+  .admin-search,
+  .admin-search .input {
+    width: 100%;
+  }
+
+  .admin-owners__list li .tag {
+    margin-left: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* 교사 자료 라이브러리·파일 나누기                                   */
 /* ------------------------------------------------------------------ */
 .source-library {

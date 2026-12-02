@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore';
 import { SiteShell } from '../../components/layout/SiteShell';
+import { AdminNav } from '../../components/admin/AdminNav';
 import { Alert } from '../../components/ui/Alert';
 import { Icon } from '../../components/ui/Icon';
 import { LoadingScreen } from '../../components/ui/Loading';
@@ -181,6 +182,8 @@ export function AdminOps() {
             </a>
           </div>
         </header>
+
+        <AdminNav />
 
         {error ? <Alert requestId={error.requestId}>{error.message}</Alert> : null}
 

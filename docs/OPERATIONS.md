@@ -47,17 +47,18 @@ npm run ops:report -- --project teaching-lab-wbmaker2 --days 7
 - `GCLOUD_PROJECT` 대신 `--project`를 쓰는 것을 권장합니다.
 - `factcheck` 데이터베이스를 읽습니다. 다른 DB를 쓰면 `FIRESTORE_DATABASE_ID`를 지정하세요.
 
-### 관리자 운영 화면
+### 관리자 화면
 
-관리자 계정(`ADMIN_EMAILS`)으로 로그인하면 상단 메뉴에 **운영**이 생깁니다. 주소는 `/admin/ops`입니다.
+최고 관리자(마스터) 계정은 `ketarou85@gmail.com`입니다. 관리자로 로그인하면 상단 메뉴에 **교사 관리**와 **운영**이 생깁니다.
 
-- 최근 7일 `fcOpsDaily` 요약: 시작·완료·완료율·평균 소요 시간, recall·precision·evidence, AI 폴백·오류, 예산, 정리 상태
-- 최근 4주 `fcOpsWeekly` 요약
-- 최근 알림 `fcOpsAlerts`
-- 하루 50건을 넘은 화면 오류(P3) fingerprint
-- Cloud Monitoring 대시보드·Cloud Logging·운영 런북 링크
+- `/admin/teachers`: 교사 Google 계정 허용 목록 조회·등록·수정·삭제
+  - 이메일, 메모(이름·학교), 사용 상태를 관리합니다.
+  - 사용 중지·삭제 시 해당 교사의 프로필도 비활성화되어 화면 접근이 막힙니다.
+  - 기존 학급·사건·학생 수사 기록은 삭제되지 않습니다.
+  - 최고 관리자·추가 관리자 계정은 이 화면에서 수정·삭제할 수 없습니다.
+- `/admin/ops`: 최근 7일 `fcOpsDaily` 요약, 최근 4주 `fcOpsWeekly`, 최근 알림 `fcOpsAlerts`, 하루 50건을 넘은 P3 fingerprint, Cloud Monitoring·Cloud Logging·런북 링크
 
-화면에는 학생 이름·판정 원문·개별 점수를 표시하지 않습니다. Firestore 규칙상 관리자만 읽을 수 있고, 교사·학생은 접근할 수 없습니다. 교사 화면에는 학급 단위 요약만 보입니다.
+교사 허용 목록 변경은 서버 함수만 수행하고 `fcAuditLogs`에 감사 기록을 남깁니다. 화면에는 학생 이름·판정 원문·개별 점수를 표시하지 않습니다. Firestore 규칙상 관리자만 읽을 수 있고, 교사·학생은 접근할 수 없습니다. 교사 화면에는 학급 단위 요약만 보입니다.
 
 ---
 
@@ -71,7 +72,7 @@ npm run ops:report -- --project teaching-lab-wbmaker2 --days 7
 | P1 App Check | `projects/teaching-lab-wbmaker2/alertPolicies/15966073588705759036` | 15분 INVALID 비율 > 20% |
 | 업타임 체크 | `FactCheck Hosting prod` (`factcheck-hosting-prod-7oVp3AeDwAw`) | 5분 간격, 3개 리전 |
 | 알림 채널 | `FactCheck Ops Email` → `ketarou85@gmail.com` | 세 P1 정책에 연결됨 |
-| 관리자 운영 화면 | `/admin/ops` | 최근 7일 일일·주간 요약, P3, 알림 이력 |
+| 관리자 화면 | `/admin/teachers` (교사 계정), `/admin/ops` (운영) | 교사 허용 목록 CRUD, 최근 7일 일일·주간 요약, P3, 알림 이력 |
 | 설정 원본 | `ops/cloud-monitoring/dashboard.json`, `ops/cloud-monitoring/policies/*.json` | 재적용·검토용 |
 
 - Firebase Hosting은 Cloud Monitoring에 5xx 비율 지표를 제공하지 않습니다. 그래서 계획의 “Hosting 5xx 2%” 대신 **운영 URL 업타임 체크**를 P1로 두었습니다. 대시보드의 Hosting 차트는 제공되는 전송량·저장공간 지표입니다.
@@ -351,7 +352,8 @@ gcloud firestore export gs://YOUR-OPS-BACKUP-BUCKET/factcheck/$(date +%F) \
 - [ ] `fcdOpsDaily`, `fcdOpsWeekly`, `fcdOpsAlertScan`이 배포 목록에 있는지
 - [ ] `fcOpsDaily` 문서가 생성되는지 (다음 04:10 이후)
 - [ ] `fcOpsWeekly` 문서가 생성되는지 (다음 월요일 04:20 이후)
-- [ ] `/admin/ops`에 관리자만 접근되고, 교사·학생은 차단되는지
+- [ ] `/admin/teachers`에서 교사 계정 등록·수정·삭제가 되는지
+- [ ] `/admin/teachers`와 `/admin/ops`에 관리자만 접근되고, 교사·학생은 차단되는지
 - [ ] `fcdOpsAlertScan` 로그에 `OPS_ALERT` 테스트가 남는지
 - [ ] P3 fingerprint가 하루 50건 초과 시 `fcdOpsDaily` 로그·관리자 화면에 표시되는지
 - [ ] Slack 웹훅이 설정됐다면 테스트 메시지 도착
