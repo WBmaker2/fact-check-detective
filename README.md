@@ -131,7 +131,7 @@ npm run build:dev
 - 운영 리포트: `npm run ops:report -- --project teaching-lab-wbmaker2 --days 7` (`gcloud auth application-default login` 필요)
 - 파일럿 리포트: `npm run pilot:report -- --code <학급코드> --days 14 --out pilot-report.md` — 완료율, 소요 시간, recall·precision·evidence, quoteFound, AI 폴백을 성공 기준과 비교합니다.
 - P1 알림 발화 테스트: `npm run ops:p1-test` — 일부러 실패하는 테스트용 업타임 체크와 임시 정책을 만들고 incident 발생을 확인한 뒤 자동 삭제합니다. Firebase CLI 로그인 계정 권한이 필요합니다.
-- Gemini 키 로그인: 로그인 화면의 **제미나이 API key 입력** 버튼을 누르면 오버레이 팝업에서 API 키 입력 방법을 안내하고, AI Studio API 키 발급 페이지로 바로 이동할 수 있는 링크를 제공합니다. 입력한 키를 Gemini API로 확인한 뒤 교사 계정을 만들고, 같은 키를 다시 입력하면 같은 학급을 이어갈 수 있습니다.
+- Gemini 키 로그인: 로그인 화면의 **제미나이 API key 입력** 버튼을 누르면 오버레이 팝업에서 API 키 입력 방법을 안내하고, AI Studio API 키 발급 페이지로 바로 이동할 수 있는 링크를 제공합니다. 키를 입력한 뒤 **연결 확인**으로 Gemini API 연결을 미리 확인하고, `키 연결하고 시작하기`를 누르면 교사 계정을 만든 뒤 같은 키로 다시 로그인하면 같은 학급을 이어갈 수 있습니다.
 - 파일 원본은 Firebase Storage에 저장하지 않습니다. PDF·DOCX·HWP·HWPX는 브라우저에서 텍스트만 추출하고, 교사 확인 뒤 `teacherSources`로 전송합니다. 자료 라이브러리에는 본문 텍스트만 저장됩니다.
 
 ## 폴더 구조

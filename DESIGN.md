@@ -636,6 +636,7 @@ interface StudentFlag {
 | `caseHint` | 학생 | 3단계 힌트, 답 미공개 | 30s |
 | `caseSubmit` | 학생 | 플래그 검증, 규칙 기반 채점, 점수·리포트 | 30s |
 | `caseGenerate` | 교사 | 사건 초안 생성 (교사 Gemini 키) | 120s |
+| `geminiKeyVerify` | 비로그인 | 로그인 팝업에서 Gemini 키 연결만 미리 확인 | 30s |
 | `geminiKeySignIn` | 비로그인 | Gemini 키 확인 후 교사 계정 연결·커스텀 토큰 발급 | 30s |
 | `geminiKeyCheck` | 교사 | 입력한 Gemini 키로 연결 확인·계정에 키 해시 연결 | 30s |
 | `caseReviewGet` | 교사 | 교사용 사건 + 답안 키 + 품질 조회 | 30s |

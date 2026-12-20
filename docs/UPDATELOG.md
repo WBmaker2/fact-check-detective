@@ -16,6 +16,10 @@
 - 입력한 Gemini 키로 교사 계정을 만들고, 같은 키로 다시 로그인하면 같은 학급과 사건을 이어갈 수 있습니다.
 - 관리자 페이지·교사 허용 목록·Google 로그인 관련 화면과 기능을 제거했습니다. 기존 Google 계정으로 만든 학급은 새 Gemini 키 계정으로 자동 연결되지 않습니다.
 - OpenCode 관련 남은 참조를 프로젝트 설정과 문서에서 모두 정리했습니다.
+- 로그인 팝업에서 Gemini API 키를 입력한 뒤 **연결 확인** 버튼으로 연결 상태를 미리 확인하는 기능을 추가했습니다. 정상이면 사용할 모델과 함께 연결 성공을, 실패하면 오류 안내를 팝업 안에 표시합니다.
+- 연결 확인 기능을 dev와 운영에 배포했습니다. 새 `fcdGeminiKeyVerify` 함수와 팝업 UI가 배포됐고 단위 테스트 58개, E2E 5개가 통과했습니다.
+  - dev: https://teaching-lab-factcheck-dev.web.app/login
+  - 운영: https://teaching-lab-factcheck.web.app/login
 - Gemini 키 로그인·관리자 화면 제거를 dev와 운영에 배포했습니다. 관리자·기존 Google 로그인 함수는 삭제하고 새 `fcdGeminiKeySignIn` 함수를 배포했습니다.
 - 에뮬레이터 E2E 5개(키 로그인·같은 키 재로그인·파일 업로드·파일 나누기·5명 학생 리허설)와 단위 테스트 58개, TypeScript 검사, Functions typecheck, 빌드가 통과했습니다.
   - dev: https://teaching-lab-factcheck-dev.web.app/

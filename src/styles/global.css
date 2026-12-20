@@ -1593,6 +1593,57 @@ svg {
   color: var(--teal-deep);
 }
 
+.gemini-key-verify {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gemini-key-verify__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gemini-key-verify__row .btn {
+  flex: 0 0 auto;
+}
+
+.gemini-key-verify__status {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+}
+
+.gemini-key-verify__result {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.gemini-key-verify__result svg {
+  margin-top: 1px;
+}
+
+.gemini-key-verify__result.is-ok {
+  border-color: var(--teal);
+  background: var(--teal-wash);
+  color: var(--teal-deep);
+}
+
+.gemini-key-verify__result.is-error {
+  border-color: var(--stamp);
+  background: var(--stamp-wash);
+  color: #742323;
+}
+
 .join-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, 0.72fr);

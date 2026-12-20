@@ -18,6 +18,12 @@ import {
   saveGeminiKey,
 } from '../lib/geminiKey';
 
+type KeyCheckState =
+  | { status: 'idle' }
+  | { status: 'checking' }
+  | { status: 'ok'; model: string }
+  | { status: 'error'; message: string };
+
 export function Login() {
   const { profile, loading, refreshProfile } = useAuth();
   const navigate = useNavigate();
@@ -27,6 +33,8 @@ export function Login() {
   const [modalOpen, setModalOpen] = useState(false);
   const [apiKey, setApiKey] = useState('');
   const [working, setWorking] = useState(false);
+  const [checkingKey, setCheckingKey] = useState(false);
+  const [keyCheck, setKeyCheck] = useState<KeyCheckState>({ status: 'idle' });
   const [error, setError] = useState<AppError | null>(null);
 
   useEffect(() => {
@@ -38,7 +46,32 @@ export function Login() {
   function openKeyModal() {
     setApiKey('');
     setError(null);
+    setKeyCheck({ status: 'idle' });
     setModalOpen(true);
+  }
+
+  function changeApiKey(value: string) {
+    setApiKey(value);
+    if (keyCheck.status !== 'idle') setKeyCheck({ status: 'idle' });
+  }
+
+  async function handleVerifyKey() {
+    const key = apiKey.trim();
+    if (key.length < 10) {
+      setKeyCheck({ status: 'error', message: '제미나이 API 키를 다시 확인해 주세요.' });
+      return;
+    }
+    setCheckingKey(true);
+    setKeyCheck({ status: 'checking' });
+    setError(null);
+    try {
+      const result = await api.geminiKeyVerify({ apiKey: key });
+      setKeyCheck({ status: 'ok', model: result.model });
+    } catch (caught) {
+      setKeyCheck({ status: 'error', message: toAppError(caught).message });
+    } finally {
+      setCheckingKey(false);
+    }
   }
 
   async function handleGeminiSignIn(event: FormEvent) {
@@ -154,13 +187,13 @@ export function Login() {
       <Modal
         open={modalOpen}
         onClose={() => {
-          if (!working) setModalOpen(false);
+          if (!working && !checkingKey) setModalOpen(false);
         }}
         eyebrow="GEMINI API KEY · BYOK"
         title="제미나이 API 키를 입력해 주세요"
         footer={
           <>
-            <button type="button" className="btn btn--ghost" onClick={() => setModalOpen(false)} disabled={working}>
+            <button type="button" className="btn btn--ghost" onClick={() => setModalOpen(false)} disabled={working || checkingKey}>
               취소
             </button>
             <StickerButton
@@ -168,7 +201,7 @@ export function Login() {
               form="gemini-key-form"
               variant="primary"
               loading={working}
-              disabled={!apiKey.trim()}
+              disabled={!apiKey.trim() || checkingKey}
               iconAfter="arrow-right"
             >
               키 연결하고 시작하기
@@ -211,17 +244,51 @@ export function Login() {
                 className="input"
                 type="password"
                 value={apiKey}
-                onChange={(event) => setApiKey(event.target.value)}
+                onChange={(event) => changeApiKey(event.target.value)}
                 placeholder="AI Studio에서 발급받은 API 키를 붙여넣어 주세요"
                 maxLength={512}
                 autoComplete="off"
                 spellCheck={false}
+                disabled={checkingKey}
                 required
               />
               <span className="field__hint">
                 키는 이 브라우저에만 저장되고 서버에는 보관하지 않아요.
               </span>
             </label>
+            <div className="gemini-key-verify">
+              <div className="gemini-key-verify__row">
+                <span className="tiny muted">입력한 키가 Gemini API에 연결되는지 먼저 확인할 수 있어요.</span>
+                <button
+                  type="button"
+                  className="btn btn--sm btn--outline"
+                  onClick={() => void handleVerifyKey()}
+                  disabled={checkingKey || working || !apiKey.trim()}
+                >
+                  <Icon name={checkingKey ? 'refresh' : 'check-circle'} width={15} height={15} />
+                  {checkingKey ? '확인 중…' : '연결 확인'}
+                </button>
+              </div>
+              {keyCheck.status === 'checking' ? (
+                <p className="gemini-key-verify__status" role="status">
+                  Gemini API에 연결해 확인하고 있어요…
+                </p>
+              ) : null}
+              {keyCheck.status === 'ok' ? (
+                <div className="gemini-key-verify__result is-ok" role="status">
+                  <Icon name="check-circle" width={18} height={18} />
+                  <span>
+                    <strong>연결이 정상이에요.</strong> {keyCheck.model} API에 바로 연결할 수 있어요.
+                  </span>
+                </div>
+              ) : null}
+              {keyCheck.status === 'error' ? (
+                <div className="gemini-key-verify__result is-error" role="alert">
+                  <Icon name="alert" width={18} height={18} />
+                  <span>{keyCheck.message}</span>
+                </div>
+              ) : null}
+            </div>
             {error ? <Alert requestId={error.requestId}>{error.message}</Alert> : null}
           </form>
         </div>

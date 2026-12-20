@@ -20,7 +20,7 @@ import { fcdOpsDaily } from './ops/daily';
 import { fcdOpsWeekly } from './ops/weekly';
 import { fcdOpsAlertScan } from './ops/alerts';
 import { fcdLogClientError } from './shared/clientError';
-import { fcdGeminiKeyCheck } from './case/geminiKey';
+import { fcdGeminiKeyCheck, fcdGeminiKeyVerify } from './case/geminiKey';
 import { fcdGeminiKeySignIn } from './auth/teacherKey';
 
 export {
@@ -48,5 +48,6 @@ export {
   fcdOpsAlertScan,
   fcdLogClientError,
   fcdGeminiKeyCheck,
+  fcdGeminiKeyVerify,
   fcdGeminiKeySignIn,
 };

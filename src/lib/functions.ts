@@ -95,6 +95,8 @@ export const api = {
     call<Record<string, never>, UsageSummaryResponse>('fcdUsageSummary', {}, 20_000),
   geminiKeyCheck: (data: GeminiKeyCheckRequest) =>
     call<GeminiKeyCheckRequest, GeminiKeyCheckResponse>('fcdGeminiKeyCheck', data, 30_000),
+  geminiKeyVerify: (data: GeminiKeyCheckRequest) =>
+    call<GeminiKeyCheckRequest, GeminiKeyCheckResponse>('fcdGeminiKeyVerify', data, 30_000),
   geminiKeySignIn: (data: GeminiKeySignInRequest) =>
     call<GeminiKeySignInRequest, GeminiKeySignInResponse>('fcdGeminiKeySignIn', data, 30_000),
 };

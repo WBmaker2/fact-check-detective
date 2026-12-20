@@ -50,7 +50,8 @@ npm run ops:report -- --project teaching-lab-wbmaker2 --days 7
 
 - 로그인 화면의 **제미나이 API key 입력** 버튼을 누르면 오버레이 팝업이 열립니다.
 - 팝업에서 Gemini API 키 입력 방법을 안내하고, AI Studio API 키 발급 페이지로 이동하는 링크를 제공합니다.
-- 입력한 키를 Gemini API로 확인한 뒤 교사 계정을 만들고, 같은 키를 다시 입력하면 같은 학급을 이어갈 수 있습니다.
+- 팝업에서 **연결 확인** 버튼을 누르면 Gemini API 연결 상태를 미리 확인합니다.
+- `키 연결하고 시작하기`를 누르면 입력한 키를 Gemini API로 확인한 뒤 교사 계정을 만들고, 같은 키를 다시 입력하면 같은 학급을 이어갈 수 있습니다.
 - Google 로그인, 관리자 페이지(`/admin/*`), 교사 허용 목록은 제거했습니다.
 - 운영 요약은 `npm run ops:report` CLI와 Cloud Monitoring·Cloud Logging으로 확인합니다.
 

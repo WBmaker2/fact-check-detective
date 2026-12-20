@@ -15,6 +15,9 @@ test('Gemini API 키로 교사 계정을 만들고 같은 키로 다시 로그�
   await expect(issuer).toHaveAttribute('target', '_blank');
 
   await dialog.getByLabel('제미나이 API 키').fill(apiKey);
+  await dialog.getByRole('button', { name: '연결 확인' }).click();
+  await expect(dialog.getByText('연결이 정상이에요.')).toBeVisible();
+  await expect(dialog.getByText(/gemini-3\.5-flash-lite API에 바로 연결할 수 있어요/)).toBeVisible();
   await dialog.getByRole('button', { name: '키 연결하고 시작하기' }).click();
   await expect(page).toHaveURL(/\/teacher$/, { timeout: 20_000 });
 
