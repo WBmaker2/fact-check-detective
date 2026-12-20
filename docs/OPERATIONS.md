@@ -8,7 +8,7 @@
 | 관련 계획 | `docs/PHASE-3-PLAN.md` 3장 |
 | 배포 전제 | 티칭 랩과 같은 Firebase 프로젝트, `factcheck` DB·Hosting·Functions 코드베이스 |
 
-이 문서는 파일럿과 운영 중 장애·AI 폴백·비용·개인정보 위험을 빨리 발견하고 대응하기 위한 절차입니다.
+이 문서는 파일럿과 운영 중 장애·AI 폴백·토큰 사용량·개인정보 위험을 빨리 발견하고 대응하기 위한 절차입니다.
 
 ---
 
@@ -17,12 +17,11 @@
 | 자산 | 위치 | 내용 |
 |---|---|---|
 | AI 이벤트 | `fcAiEvents` | 성공·폴백·오류, 기능, 소요 시간 |
-| AI 사용량 | `fcAiUsage` | 사용자별 일별 호출·토큰·비용 |
-| 월 예산 | `fcSystem/aiBudget` | 앱 전체 월 비용 |
+| AI 사용량 | `fcAiUsage` | 교사별 일별 호출·토큰 (비용 미저장) |
 | 클라이언트 오류 | `fcClientErrors` | 화면 오류 fingerprint·경로 (개인정보 마스킹) |
 | 감사 로그 | `fcAuditLogs` | 학급 삭제, 정리 작업 등 |
-| 일일 운영 요약 | `fcOpsDaily/{YYYY-MM-DD}` | 세션·AI·오류·예산·정리 요약, P3 fingerprint |
-| 주간 운영 요약 | `fcOpsWeekly/{weekStart}` | 최근 7일 세션·AI·오류·예산·일별 추이 |
+| 일일 운영 요약 | `fcOpsDaily/{YYYY-MM-DD}` | 세션·AI·토큰·오류·정리 요약, P3 fingerprint |
+| 주간 운영 요약 | `fcOpsWeekly/{weekStart}` | 최근 7일 세션·AI·토큰·오류·일별 추이 |
 | 알림 중복 억제 | `fcOpsAlerts/{key}` | 마지막 알림 시각 |
 
 새 Functions:
@@ -31,7 +30,7 @@
 |---|---|---|
 | `fcdOpsDaily` | 매일 04:10 KST | 전날 00:00~24:00(KST) 지표를 `fcOpsDaily`에 저장하고 P3 fingerprint를 로그로 남김 |
 | `fcdOpsWeekly` | 매주 월요일 04:20 KST | 최근 7일 지표를 `fcOpsWeekly`에 저장 |
-| `fcdOpsAlertScan` | 15분마다 | AI 폴백·클라이언트 오류·예산 80%·정리 지연을 확인하고 로그/Slack 알림 |
+| `fcdOpsAlertScan` | 15분마다 | AI 폴백·클라이언트 오류·정리 지연을 확인하고 로그/Slack 알림 |
 
 > `fcdOpsDaily`는 자정 직후가 아니라 04:10에 전날 데이터를 정리합니다. 날짜 문서는 `Asia/Seoul` 기준입니다. 같은 날짜 문서를 다시 실행하면 최신 값으로 덮어씁니다.
 > 계획 문서의 `fcSystem/opsDaily/{YYYY-MM-DD}` 표기는 Firestore 경로 규칙상 그대로 쓸 수 없어, 실제 구현은 최상위 `fcOpsDaily/{YYYY-MM-DD}`와 `fcOpsAlerts/{key}`를 사용합니다. 둘 다 관리자만 읽을 수 있습니다.
@@ -89,12 +88,12 @@ npm run ops:report -- --project teaching-lab-wbmaker2 --days 7
 | 학생 입장 성공률 | 99% | `fcdJoinClass` 성공/오류 로그 |
 | 사건 시작 성공률 | 99% | `fcdCaseStart` 성공/오류 로그 |
 | 제출 성공률 | 98% | `fcdCaseSubmit` 성공/오류 로그 |
-| 제출 p95 지연 | 규칙 채점 5초, AI 포함 40초 | 함수 로그의 `durationMs` |
+| 제출 p95 지연 | 규칙 채점 5초 | 함수 로그의 `durationMs` |
 | AI 폴백·오류 | 10% 이하 | `fcAiEvents` 최근 7일 |
 | 치명 안전 사고 | 0건 | 교사 신고·품질 검수 |
 | 정리 작업 | 매일 1회 | `fcAuditLogs`의 `cleanupExpired` |
 
-앱 자체 알림은 AI 폴백 20%, 클라이언트 오류 5분 20건, 예산 80%, 정리 36시간 지연을 기준으로 합니다. SLO의 10%는 교사 화면과 일일 리포트에서 추세를 보는 목표치입니다.
+앱 자체 알림은 AI 폴백 20%, 클라이언트 오류 5분 20건, 정리 36시간 지연을 기준으로 합니다. SLO의 10%는 교사 화면과 일일 리포트에서 추세를 보는 목표치입니다. AI 비용은 각 교사의 Gemini 계정에 청구되므로 서버 예산 알림은 없습니다.
 
 ---
 
@@ -171,8 +170,7 @@ Cloud Logging → Logs-based alerts에서 `jsonPayload.code="OPS_ALERT"` 조건�
 | 등급 | 조건 | 채널 | 처리 |
 |---|---|---|---|
 | P1 | Functions·Hosting·App Check 임계값 초과 | 이메일/Slack | 운영 담당자가 즉시 확인 |
-| P2 | AI 폴백·오류 1시간 20% 초과 | Slack/로그 | 모델·예산·게이트웨이 확인, 수업은 폴백으로 지속 |
-| P2 | 월 예산 80% 도달 | 이메일/Slack | AI 생성·품질 검사 빈도 제한, 교사 공지 |
+| P2 | AI 폴백·오류 1시간 20% 초과 | Slack/로그 | 모델·교사 Gemini 키 연결·게이트웨이 확인, 수업은 폴백으로 지속 |
 | P2 | 정리 작업 36시간 미실행 | 이메일/Slack | Scheduler·함수 로그 확인 |
 | P2 | 클라이언트 오류 5분 20건 초과 | Slack/로그 | 상위 fingerprint·최근 배포 확인 |
 | P3 | 특정 fingerprint 1일 50건 초과 | 일일 리포트 | 재현·다음 배포 반영 |
@@ -180,7 +178,6 @@ Cloud Logging → Logs-based alerts에서 `jsonPayload.code="OPS_ALERT"` 조건�
 중복 억제: 같은 `key`는 cooldown 동안 다시 보내지 않습니다.
 - AI 폴백: 1시간
 - 클라이언트 오류: 30분
-- 예산: 24시간
 - 정리 지연: 24시간
 
 ### 4.1 P1 알림 발화 테스트 (릴리스 전 1회)
@@ -222,7 +219,7 @@ P1 정책은 코드가 아니라 Cloud Monitoring 콘솔 설정이므로, 실제
 ### 5.1 AI 429/타임아웃
 
 1. `fcAiEvents`에서 `feature`, `code`, 발생 시각을 확인합니다.
-2. `fcSystem/aiBudget`와 `OPENCODE_API_KEY` Secret Manager 상태를 확인합니다.
+2. 교사가 설정에서 Gemini API 키를 연결했는지, 키 한도·결제 상태를 확인합니다.
 3. 일시적이면 규칙 채점 폴백으로 수업을 계속합니다.
 4. 30분 이상 지속되면 교사에게 공지하고 AI 기능만 잠시 중지합니다.
 5. 원인·복구 시각을 `fcAuditLogs`에 기록합니다.
@@ -268,18 +265,14 @@ P1 정책은 코드가 아니라 Cloud Monitoring 콘솔 설정이므로, 실제
 
 ---
 
-## 6. 비용
+## 6. AI 비용 (BYOK)
 
-- GCP 예산 알림: 50%, 80%, 100%
-- 앱 소프트 캡: `AI_MONTHLY_BUDGET_USD` (현재 40)
-- 일일 리포트: `fcOpsDaily`의 `budget`, 기능별 비용은 `fcAiUsage`
-- 교사 화면: 월 예산 사용률, 80% 경고
-- 80% 초과 시:
-  - AI 사건 생성·품질 검사 빈도 제한
-  - 기본 사건·규칙 채점은 유지
-  - 교사에게 공지
-
-비용은 `fcAiUsage`/`fcAiEvents`의 `costUsd` 기준으로 집계합니다.
+- AI는 교사가 각자 연결한 Gemini API 키로 호출합니다. 서버 키·월 예산·비용 차단은 없습니다.
+- Gemini 사용료는 각 교사의 Google 계정에 청구됩니다.
+- 앱은 `fcAiUsage`에 교사별 호출·토큰 수만 기록합니다.
+- `fcOpsDaily`·`fcOpsWeekly`의 `usage`에 전체 호출·토큰 합계를 저장합니다.
+- 교사 화면의 AI 사용량은 내 키로 발생한 호출·토큰만 표시합니다.
+- Gemini 키가 없거나 실패하면 AI 사건 생성은 키 연결을 안내하고, 품질 검사는 규칙 검사로, 학생 제출은 규칙 채점으로 계속 진행합니다.
 
 ---
 
@@ -321,7 +314,7 @@ gcloud firestore export gs://YOUR-OPS-BACKUP-BUCKET/factcheck/$(date +%F) \
 
 - 주 1회 `fcAuditLogs` 확인: 학급 삭제, 사건 수정, 교사 허용 목록 변경
 - 교사 허용 목록 변경은 관리자만
-- API 키 교체: 분기 1회 또는 유출 의심 시 즉시
+- Gemini API 키는 교사 브라우저에만 저장하며 서버·Firestore·로그에 남기지 않습니다.
 - `fcClientErrors`에 이메일·전화번호·주민등록번호가 들어가지 않았는지 월 1회 표본 확인
 - AI 프롬프트 원문과 학생 판정 원문은 로그에 남기지 않습니다.
 - PDF·DOCX·HWP·HWPX 원본은 서버에 저장하지 않습니다. 원본 보관 요구가 생기면 별도 버킷·별도 규칙·보존 정책을 먼저 설계합니다.
@@ -338,7 +331,7 @@ gcloud firestore export gs://YOUR-OPS-BACKUP-BUCKET/factcheck/$(date +%F) \
 - [ ] 완료율·평균 소요 시간이 40분 안에 있는지
 - [ ] AI 폴백·오류율이 10%를 넘지 않는지
 - [ ] 클라이언트 오류 상위 fingerprint와 P3 확인
-- [ ] 예산 사용률 확인
+- [ ] `fcAiUsage`·`fcOpsDaily`의 AI 토큰 사용량 확인
 - [ ] 정리 작업 실행 시각 확인
 - [ ] 교사가 보고한 기술 이슈를 관찰 기록에 추가
 - [ ] P1/P2 알림이 실제로 도착했는지 테스트 1회
@@ -360,7 +353,7 @@ gcloud firestore export gs://YOUR-OPS-BACKUP-BUCKET/factcheck/$(date +%F) \
 - [ ] Cloud Monitoring 대시보드에 Functions·Hosting·Firestore·App Check 지표
 - [x] P1 알림 정책 테스트 알림 (2026-12-01 incident 발생·CLOSED)
 - [x] P1 알림 이메일 수신함 확인 (2026-12-01)
-- [ ] 예산 80% 알림 테스트(테스트 예산 사용)
+- [ ] 교사 계정으로 Gemini 키 연결·확인·해제가 되는지 (BYOK)
 - [ ] 정리 작업 누락 알림 테스트
 - [x] 백업 export 1회와 복구 리허설 1회 (2026-12-01, 테스트 DB·버킷 삭제)
 - [ ] 상시 일일 export 버킷·보관 정책·자동 스케줄 설정

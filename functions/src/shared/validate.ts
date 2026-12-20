@@ -89,6 +89,13 @@ export const teacherSourceSchema = z.object({
   body: z.string().trim().min(40, '자료 본문은 40자 이상 적어 주세요.').max(2000, '자료 본문은 2,000자까지 넣을 수 있어요.'),
 });
 
+export const geminiApiKeySchema = z
+  .string()
+  .trim()
+  .min(10, 'Gemini API 키를 다시 확인해 주세요.')
+  .max(512, 'Gemini API 키가 너무 길어요.')
+  .regex(/^\S+$/, 'Gemini API 키에는 공백이 들어갈 수 없어요.');
+
 export const caseGenerateSchema = z.object({
   mode: z.enum(['topic', 'sources']).optional(),
   topic: z.string().trim().min(2, '주제를 2글자 이상 적어 주세요.').max(80),
@@ -97,10 +104,20 @@ export const caseGenerateSchema = z.object({
   errorTypes: z.array(errorTypeSchema).min(2, '오류 유형을 2가지 이상 골라 주세요.').max(4),
   sourceCount: z.union([z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
   teacherSources: z.array(teacherSourceSchema).min(2, '자료를 2개 이상 넣어 주세요.').max(5).optional(),
+  geminiApiKey: geminiApiKeySchema.optional(),
 });
 
 export const caseIdSchema = z.object({
   caseId: z.string().trim().min(1).max(128),
+});
+
+export const caseQualitySchema = z.object({
+  caseId: z.string().trim().min(1).max(128),
+  geminiApiKey: geminiApiKeySchema.optional(),
+});
+
+export const geminiKeyCheckSchema = z.object({
+  apiKey: geminiApiKeySchema,
 });
 
 export const clientErrorSchema = z.object({

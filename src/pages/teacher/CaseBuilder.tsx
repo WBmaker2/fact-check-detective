@@ -13,6 +13,7 @@ import { MAX_TEXT_LENGTH } from '../../lib/extractDocument';
 import { SourceFileInput } from '../../components/teacher/SourceFileInput';
 import { SourceLibraryPanel } from '../../components/teacher/SourceLibraryPanel';
 import { saveTeacherSource } from '../../lib/sourceLibrary';
+import { isEmulatorMode, loadGeminiKey } from '../../lib/geminiKey';
 import { errorTypesForGrade, type Difficulty, type ErrorType, type GradeBand, type TeacherSourceInput } from '../../../shared/contracts/case';
 import { GRADE_LABEL, SOURCE_TYPE_LABEL } from '../../lib/format';
 
@@ -209,6 +210,7 @@ export function CaseBuilder() {
         difficulty,
         sourceCount: mode === 'sources' ? (teacherSources.length as 2 | 3 | 4 | 5) : sourceCount,
         errorTypes,
+        geminiApiKey: profile ? loadGeminiKey(profile.uid) || undefined : undefined,
         ...(mode === 'sources'
           ? {
               teacherSources: teacherSources.map((source) => ({
@@ -237,6 +239,8 @@ export function CaseBuilder() {
   const existingFileKeys = teacherSources
     .map((source) => source.fileKey)
     .filter((key): key is string => Boolean(key));
+  const geminiConnected = Boolean(loadGeminiKey(profile?.uid));
+  const emulator = isEmulatorMode();
 
   return (
     <SiteShell>
@@ -253,6 +257,13 @@ export function CaseBuilder() {
         </header>
 
         {error ? <div style={{ marginBottom: 14 }}><Alert requestId={error.requestId}>{error.message}</Alert></div> : null}
+        {!geminiConnected && !emulator ? (
+          <div style={{ marginBottom: 14 }}>
+            <Alert variant="sun">
+              Gemini API 키가 연결되지 않았어요. <Link to="/teacher/settings">설정에서 내 Gemini 키 연결</Link>을 하면 AI가 사건 초안을 만들 수 있어요.
+            </Alert>
+          </div>
+        ) : null}
 
         <div className="builder-grid">
           <PaperCard className="builder-card">
@@ -499,6 +510,18 @@ export function CaseBuilder() {
               <p className="tiny muted">
                 PDF·DOCX·HWP·HWPX 파일은 브라우저에서 텍스트만 추출해 자료 카드로 만들 수 있어요. 원본 파일은 서버에 저장되지 않습니다.
               </p>
+            </PaperCard>
+            <PaperCard className="builder-aside__note">
+              <div className="row" style={{ gap: 10 }}>
+                <Icon name="key" width={19} height={19} />
+                <strong className="small">Gemini API 키 (BYOK)</strong>
+              </div>
+              <p className="tiny muted">
+                AI 호출에는 설정에서 연결한 내 Gemini API 키가 쓰여요. 키는 이 브라우저에만 저장되고 서버에 남지 않습니다.
+              </p>
+              {!geminiConnected && !emulator ? (
+                <Link to="/teacher/settings" className="btn btn--sm btn--outline">키 연결하러 가기</Link>
+              ) : null}
             </PaperCard>
             <PaperCard className="builder-aside__note">
               <div className="row" style={{ gap: 10 }}>

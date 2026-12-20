@@ -242,16 +242,13 @@ export function TeacherDashboard() {
 
         {error ? <Alert requestId={error.requestId}>{error.message}</Alert> : null}
 
-        {usage && ((usage.budget.ratio >= 0.8) || (usage.aiHealth.fallbackRate >= 10) || usage.ops?.cleanupStale) ? (
+        {usage && ((usage.aiHealth.fallbackRate >= 10) || usage.ops?.cleanupStale) ? (
           <div className="ops-banner" role="status">
             <span className="ops-banner__icon"><Icon name="alert" width={20} height={20} /></span>
             <div>
               <strong>수업 전에 운영 상태를 확인해 주세요.</strong>
-              {usage.budget.ratio >= 0.8 ? (
-                <p>AI 월 예산이 {Math.round(usage.budget.ratio * 100)}% 사용됐어요. AI 사건 생성은 잠시 줄여 주세요.</p>
-              ) : null}
               {usage.aiHealth.fallbackRate >= 10 ? (
-                <p>최근 7일 AI 폴백·오류가 {usage.aiHealth.fallbackRate}%예요. 기본 사건과 규칙 채점으로 수업을 이어갈 수 있어요.</p>
+                <p>최근 7일 AI 폴백·오류가 {usage.aiHealth.fallbackRate}%예요. Gemini 키 연결 상태와 한도를 확인해 주세요.</p>
               ) : null}
               {usage.ops?.cleanupStale ? <p>데이터 정리 작업이 36시간 넘게 실행되지 않았어요.</p> : null}
             </div>

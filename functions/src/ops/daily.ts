@@ -8,29 +8,29 @@ import {
   collectAiMetrics,
   collectClientErrorMetrics,
   collectSessionMetrics,
+  collectUsageMetrics,
   kstDate,
   kstDayStart,
   latestCleanupInfo,
-  readBudgetInfo,
 } from './metrics';
 
 /**
  * 파일럿·운영 기간에 매일 한 번 앱 지표를 요약한다.
  * `fcOpsDaily/{YYYY-MM-DD}` 문서는 관리자만 읽을 수 있다.
  */
-export async function runOpsDaily(): Promise<{ date: string; sessionsStarted: number; submitted: number; aiFallbackRate: number; clientErrors: number; budgetRatio: number }> {
+export async function runOpsDaily(): Promise<{ date: string; sessionsStarted: number; submitted: number; aiFallbackRate: number; clientErrors: number; promptTokens: number; completionTokens: number }> {
   const requestId = newRequestId();
   const startedAt = Date.now();
   const end = kstDayStart();
   const start = new Date(end.getTime() - 24 * 60 * 60 * 1000);
   const date = kstDate(start);
 
-  const [sessions, ai, clientErrors, cleanup, budget] = await Promise.all([
+  const [sessions, ai, usage, clientErrors, cleanup] = await Promise.all([
     collectSessionMetrics(start, end),
     collectAiMetrics(start, 1000, end),
+    collectUsageMetrics(date),
     collectClientErrorMetrics(start, 5000, end),
     latestCleanupInfo(),
-    readBudgetInfo(),
   ]);
 
   await db.collection('fcOpsDaily').doc(date).set(
@@ -38,8 +38,8 @@ export async function runOpsDaily(): Promise<{ date: string; sessionsStarted: nu
       date,
       sessions,
       ai,
+      usage,
       clientErrors,
-      budget,
       cleanup: {
         lastRunAt: cleanup.lastRunAt?.toISOString() ?? null,
         hoursSince: cleanup.hoursSince,
@@ -80,9 +80,10 @@ export async function runOpsDaily(): Promise<{ date: string; sessionsStarted: nu
       completionRate: sessions.completionRate,
       aiTotal: ai.total,
       aiFallbackRate: ai.fallbackRate,
+      promptTokens: usage.promptTokens,
+      completionTokens: usage.completionTokens,
       clientErrors: clientErrors.total,
       p3Fingerprints: clientErrors.p3.length,
-      budgetRatio: budget.ratio,
       cleanupStale: cleanup.stale,
     },
   });
@@ -93,7 +94,8 @@ export async function runOpsDaily(): Promise<{ date: string; sessionsStarted: nu
     submitted: sessions.submitted,
     aiFallbackRate: ai.fallbackRate,
     clientErrors: clientErrors.total,
-    budgetRatio: budget.ratio,
+    promptTokens: usage.promptTokens,
+    completionTokens: usage.completionTokens,
   };
 }
 

@@ -11,8 +11,8 @@
 | 프론트엔드 | React 19 + TypeScript + Vite |
 | 백엔드 | Firebase Functions v2 (Node 22, `asia-northeast3`) |
 | 데이터 | Firebase Auth, Firestore, Hosting, App Check |
-| AI | DeepSeek V4.1 Flash (`deepseek-v4.1-flash`), OpenCode Go/Console OpenAI 호환 API |
-| API 키 관리 | Firebase Secret Manager + Functions 프록시 (클라이언트에 키 없음) |
+| AI | Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`), Google Gemini API |
+| API 키 관리 | 교사 BYOK. Gemini 키는 교사 브라우저에만 저장하고 요청마다 Functions로 전달 (서버 저장 없음) |
 | 앱 범위 | **독립 앱**. 티칭 랩과 같은 Firebase 프로젝트를 쓰되 데이터·함수·호스팅은 분리 |
 | 상태 | 구현 완료 (MVP). 배포·파일럿 전 점검 단계 |
 
@@ -436,8 +436,8 @@ cases/{caseId}/sources/{sourceId}
 caseAnswers/{caseId}                  ← 학생·교사 직접 읽기 금지 (Functions만)
 caseSessions/{sessionId}
 aiUsage/{uid}_{YYYY-MM-DD}
+aiEvents/{eventId}
 auditLogs/{logId}
-system/aiBudget
 ```
 
 ### 6.2 공개/비공개 분리
@@ -583,94 +583,48 @@ interface StudentFlag {
 ### 7.1 아키텍처
 
 ```
-[브라우저]
-  │ Firebase Auth ID token + App Check token
+[교사 브라우저 localStorage: Gemini API 키]
+  │ Firebase Auth ID token + App Check token + 요청별 Gemini 키
   ▼
 [Firebase Hosting]
-  │ /api/** → Functions (asia-northeast3)
+  │ SPA
   ▼
 [Callable Functions]
   │ auth → role → classroom → quota → validation
   ▼
-[OpenCode API]
-  │ https://opencode.ai/inference/go/v1/chat/completions
+[Google Gemini API]
+  │ https://generativelanguage.googleapis.com/v1beta
   ▼
-[DeepSeek V4.1 Flash]
+[Gemini 3.5 Flash-Lite]
 ```
 
-- 브라우저는 OpenCode API를 직접 호출하지 않는다.
-- 모든 AI 요청은 Functions를 통과한다.
+- 브라우저는 Gemini API를 직접 호출하지 않는다.
+- 모든 AI 요청은 Functions를 거쳐 교사 브라우저에서 전달한 Gemini API 키로 호출한다.
 - Functions는 사건·세션·사용량을 Firestore에 기록한다.
 
-### 7.2 API 키 관리 (Firebase Functions)
+### 7.2 API 키 관리 (교사 BYOK)
 
 **원칙**
 
-1. `OPENCODE_API_KEY`는 **Firebase Secret Manager**에만 저장한다.
-2. `onCall`의 `secrets` 옵션으로 주입받아 `process.env.OPENCODE_API_KEY`로 읽는다.
-3. 클라이언트 번들, `VITE_*` 환경변수, HTML, 로그에 절대 넣지 않는다.
-4. 개발·운영 Firebase 프로젝트를 분리하고, 각 프로젝트에 별도 키를 둔다.
-5. 키가 유출되면 즉시 폐기하고 새 키로 교체한다.
-6. Go 구독은 원래 코딩 에이전트 트래픽용이다. 학급 파일럿은 Go 키로 가능하지만, 공개 배포는 Console 종량제 키를 권장한다. 두 경우 모두 키는 Functions 서버에만 둔다.
-
-**설정 명령**
-
-```bash
-# 운영 프로젝트
-firebase use prod
-firebase functions:secrets:set OPENCODE_API_KEY
-
-# 개발 프로젝트
-firebase use dev
-firebase functions:secrets:set OPENCODE_API_KEY
-
-# 에뮬레이터용 (커밋 금지)
-# functions/.secret.local
-OPENCODE_API_KEY=sk-...
-```
-
-**Functions 선언 예시**
-
-```ts
-import { onCall, HttpsError } from 'firebase-functions/v2/https';
-
-export const caseGenerate = onCall(
-  {
-    region: 'asia-northeast3',
-    secrets: ['OPENCODE_API_KEY'],
-    enforceAppCheck: true,
-    timeoutSeconds: 120,
-    memory: '512MiB',
-    maxInstances: 10,
-  },
-  async (request) => {
-    if (!request.auth) {
-      throw new HttpsError('unauthenticated', '로그인이 필요해요.');
-    }
-    // ... 교사 권한, 입력 검증, 쿼터, AI 호출
-  },
-);
-```
+1. 서버 AI 시크릿(`OPENCODE_API_KEY` 등)을 쓰지 않는다. OpenCode DeepSeek 연결은 제거했다.
+2. 교사는 설정 화면에서 자신의 Gemini API 키를 입력하고, 키는 **브라우저 `localStorage`에만** 저장한다.
+3. 키는 AI 요청(`caseGenerate`, `caseQuality`, 키 확인) 때 HTTPS로 Functions에 전달되며 서버·Firestore·로그에 저장하지 않는다.
+4. 서버는 키를 요청 처리 중에만 사용하고 응답·오류·로그에 남기지 않는다.
+5. 학생은 Gemini 키를 입력하지 않는다. 학생 제출 보고서는 규칙 기반 채점으로 만들고, 교사 키는 사건 초안 생성·품질 검사에만 쓴다.
+6. 사용료·사용 한도는 각 교사의 Google Gemini 계정에 귀속된다. 앱은 호출·토큰 수만 기록한다.
 
 **환경 설정 (비밀 아님)**
 
 | 변수 | 기본값 | 설명 |
 |---|---|---|
-| `OPENCODE_BASE_URL` | `https://opencode.ai/inference/go` | Go 키용. Console 키는 `https://opencode.ai/inference` |
-| `OPENCODE_MODEL` | `deepseek-v4.1-flash` | 모델 ID |
-| `OPENCODE_USER_AGENT` | `fact-check-detective/1.0` | Go 트래픽 식별 |
-| `AI_MONTHLY_BUDGET_USD` | `40` | 앱 자체 소프트 캡 |
-| `STUDENT_DAILY_CALL_LIMIT` | `30` | 학생 1명 하루 호출 수 |
-| `TEACHER_DAILY_CALL_LIMIT` | `80` | 교사 1명 하루 호출 수 |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | 모델 ID |
+| `GEMINI_API_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta` | Gemini API 기본 주소 |
+| `TEACHER_DAILY_CALL_LIMIT` | `80` | 교사 1명 하루 호출 수(오용 방지) |
 | `CASE_RETENTION_DAYS` | `30` | 세션 기록 보존 기간 |
 
-**키 교체 절차**
-
-1. OpenCode Console에서 새 키 발급
-2. `firebase functions:secrets:set OPENCODE_API_KEY`로 새 값 저장
-3. 새 버전 배포 (`firebase deploy --only functions`)
-4. 정상 동작 확인 후 이전 키 폐기
-5. `auditLogs`에 교체 기록
+- 배포 환경에서는 교사가 설정 화면에서 자기 키를 연결해야 AI 기능을 쓸 수 있다.
+- 에뮬레이터에서는 실제 키 없이 모의 AI로 동작한다.
+- Gemini API 키가 만료·폐기되면 교사가 설정에서 새 키로 바꾸거나 연결 해제 후 다시 연결한다.
 
 ### 7.3 함수 목록
 
@@ -679,15 +633,16 @@ export const caseGenerate = onCall(
 | `joinClass` | 학생(익명) | 학급 코드 검증, 프로필 생성 | 15s |
 | `caseStart` | 학생 | 세션 생성, 기사·자료 반환 | 30s |
 | `caseHint` | 학생 | 3단계 힌트, 답 미공개 | 30s |
-| `caseSubmit` | 학생 | 플래그 검증, AI 평가, 점수·리포트 | 90s |
-| `caseGenerate` | 교사 | 사건 초안 생성 | 120s |
+| `caseSubmit` | 학생 | 플래그 검증, 규칙 기반 채점, 점수·리포트 | 30s |
+| `caseGenerate` | 교사 | 사건 초안 생성 (교사 Gemini 키) | 120s |
+| `geminiKeyCheck` | 교사 | 입력한 Gemini 키로 연결 확인 (저장 안 함) | 30s |
 | `caseReviewGet` | 교사 | 교사용 사건 + 답안 키 + 품질 조회 | 30s |
 | `caseQuality` | 교사 | 사건 품질·안전 검수 | 90s |
 | `casePublish` | 교사 | 검토 완료 사건 공개 | 15s |
 | `caseClone` | 교사 | 기본 사건을 내 학급으로 복제 | 30s |
 | `caseExport` | 교사 | 사건 JSON 내보내기 | 15s |
 | `usageSummary` | 교사 | 본인/학급 AI 사용량 | 15s |
-| `adminHealth` | 관리자 | 키·모델·예산 상태 | 15s |
+| `adminHealth` | 관리자 | 키 연결·모델·토큰 상태 | 15s |
 
 > 모든 함수는 `asia-northeast3`에 배포하고, 클라이언트에서 `getFunctions(app, 'asia-northeast3')`로 연결한다.
 
@@ -815,71 +770,42 @@ export const caseGenerate = onCall(
 
 ### 7.5 모델 호출 래퍼
 
-`functions/src/ai/opencode.ts`
+`functions/src/ai/gemini.ts`
 
 ```ts
-const BASE_URL = process.env.OPENCODE_BASE_URL ?? 'https://opencode.ai/inference/go';
-const MODEL = process.env.OPENCODE_MODEL ?? 'deepseek-v4.1-flash';
+const BASE_URL = process.env.GEMINI_API_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta';
+const MODEL = process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite';
 
-interface CallOptions {
-  messages: ChatMessage[];
-  sessionId: string;
-  effort?: 'low' | 'high' | 'max';
-  temperature?: number;
-  maxTokens?: number;
-}
-
-export async function callOpenCode({
-  messages,
-  sessionId,
-  effort = 'low',
-  temperature = 0.4,
-  maxTokens = 1200,
-}: CallOptions): Promise<{ text: string; usage?: Usage }> {
-  const res = await fetch(`${BASE_URL}/v1/chat/completions`, {
+export async function callGemini({ apiKey, messages, maxTokens = 800, jsonMode = true }) {
+  const res = await fetch(`${BASE_URL}/models/${MODEL}:generateContent`, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${process.env.OPENCODE_API_KEY}`,
-      'Content-Type': 'application/json',
-      'User-Agent': process.env.OPENCODE_USER_AGENT ?? 'fact-check-detective/1.0',
-      'x-opencode-session': sessionId,
-    },
+    headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: MODEL,
-      messages,
-      response_format: { type: 'json_object' },
-      temperature,
-      max_tokens: maxTokens,
-      reasoning_effort: effort,
+      contents: messages.filter((m) => m.role !== 'system').map((m) => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: m.content }],
+      })),
+      systemInstruction: { parts: [{ text: systemText }] },
+      generationConfig: { maxOutputTokens: maxTokens, ...(jsonMode ? { responseMimeType: 'application/json' } : {}) },
     }),
-    signal: AbortSignal.timeout(90_000),
   });
-
-  if (!res.ok) {
-    const code = res.status === 429 ? 'AI_BUSY' : 'AI_UNAVAILABLE';
-    throw new HttpsError('unavailable', code);
-  }
-
-  const body = await res.json();
-  const text = body.choices?.[0]?.message?.content;
-  if (typeof text !== 'string') throw new HttpsError('internal', 'AI_EMPTY');
-  return { text, usage: body.usage };
+  // 401/403/API_KEY_INVALID → AI_KEY_INVALID, 429 → AI_BUSY, 그 외 실패 → AI_UNAVAILABLE
 }
 ```
 
+- `gemini-3.5-flash-lite`는 `temperature`, `top_p`, `top_k`가 deprecated이므로 보내지 않는다.
+- 기본 thinking level은 `minimal`이며 별도 추론 강도 설정을 보내지 않는다.
+- `responseMimeType: 'application/json'`으로 JSON 응답을 요청한다.
+- 키는 요청 처리 중에만 쓰고 로그·저장하지 않는다.
+
 **파라미터 기본값**
 
-| 용도 | effort | temperature | maxTokens |
-|---|---|---|---|
-| 사건 생성 | none | 0.7 | 8,000 |
-| 사건 품질 검수 | none | 0.2 | 4,000 |
-| 힌트 | low | 0.5 | 300 |
-| 학생 플래그 평가 | none | 0.2 | 2,500 |
-| 리포트 문장 생성 | low | 0.5 | 800 |
+| 용도 | maxTokens |
+|---|---|
+| 사건 생성 | 8,000 |
+| 사건 품질 검수 | 4,000 |
 
-> 추론 강도 필드는 게이트웨이 버전에 따라 `reasoning_effort` 또는 `reasoning: { effort }`일 수 있다. 배포 전 모델 메타데이터와 실제 호출로 확인하고, `callOpenCode` 안에서만 바꾼다.
->
-> 2026-11-30 실제 호출 확인: 이 게이트웨이에서 `high`/`max`는 추론 토큰이 `max_tokens`를 모두 잠식해 `content`가 비었다. 사건 생성·품질 검수·학생 평가는 `reasoning_effort: 'none'`으로 호출하고, 근거 검증과 규칙 채점을 함께 사용한다.
+> 학생 플래그 평가와 리포트 문장 AI 생성은 BYOK 전환으로 제거했다. 학생 보고서는 서버 규칙 채점으로 만든다.
 
 **JSON 처리**
 
@@ -965,7 +891,7 @@ JSON만 출력: {evaluation}
 | JSON 깨짐 | “사건 파일을 정리하다가 놓쳤어요.” | 복구 1회, 실패 시 반려 |
 | 부적절 발화 | “이 이야기는 선생님과 함께 해요.” | 세션 중단, 교사 플래그 |
 | 쿼터 초과 | “오늘 수사는 여기까지! 내일 다시 만나요.” | `resource-exhausted` |
-| 예산 초과 | “AI 수사 지원이 잠시 멈췄어요.” | 생성 기능 중지, 기본 사건은 유지 |
+| 서버 예산 | 없음 (BYOK. 각 교사 Gemini 계정에 청구) | — |
 
 **폴백:** 기본 사건은 AI 없이도 플레이할 수 있다. 힌트는 사건에 저장된 3단계 힌트를 쓰고, 평가는 서버의 답안 키 기반 규칙 채점으로 대체한다.
 
@@ -1333,7 +1259,7 @@ JSON만 출력: {evaluation}
 - 교사가 학생 기록 화면에서 개별 세션을 즉시 삭제할 수 있다. (구현 완료)
 - 학급 삭제 시 사건·세션·리포트를 함께 삭제하는 기능은 Phase 2다.
 - 삭제는 Functions로 수행하고 `auditLogs`에 남긴다.
-- AI 제공자 정책: DeepSeek V4.1 Flash는 문서상 제로 리텐션(ZDR)이며 학습에 사용하지 않는다. 그래도 민감 정보는 보내지 않는다.
+- AI 제공자 정책: Gemini API는 유료·무료 등급 정책에 따라 데이터가 처리될 수 있으므로 민감 정보는 보내지 않는다. 학생 판정문은 AI로 보내지 않는다.
 
 ### 10.4 로그
 
@@ -1379,7 +1305,8 @@ JSON만 출력: {evaluation}
 ### 11.2 에뮬레이터 테스트
 
 - Auth + Firestore + Functions 에뮬레이터
-- `OPENCODE_MOCK=1`일 때 고정 응답을 반환하는 목 AI
+- 에뮬레이터에서는 실제 키 없이 모의 AI로 동작
+- 교사 설정에서 Gemini 키 연결·확인·해제(E2E)
 - `joinClass → caseStart → caseHint × 3 → caseSubmit`
 - `caseGenerate → caseQuality → casePublish`
 - Firestore 규칙: 학생이 `caseAnswers`를 읽지 못하는지
@@ -1455,10 +1382,9 @@ JSON만 출력: {evaluation}
 **Phase 0 — 기반 (1~2일)**
 
 - Firebase 프로젝트(dev/prod), Auth, Firestore, Hosting, Functions
-- `OPENCODE_API_KEY` Secret Manager 등록
 - App Check, 익명 인증, 교사 Google 로그인
 - 디자인 토큰, 기본 레이아웃, 역할 라우트
-- `OPENCODE_MOCK` 목 AI
+- 에뮬레이터 모의 AI
 
 **Phase 1 — 코어 수사 (3~5일)**
 
@@ -1541,7 +1467,7 @@ fact-check-detective/
     src/
       index.ts
       ai/
-        opencode.ts
+        gemini.ts
         parse.ts
         prompts.ts
       case/
@@ -1611,8 +1537,8 @@ fact-check-detective/
 | 사건 생성 | A 모드(AI 생성 + 교사 검토)를 MVP에 제공. B·C 모드는 Phase 2·3 |
 | 학생 로그인 | 익명 인증 + 학급 코드 |
 | 교사 로그인 | Google + 기존 `teacherAllowlist` 재사용 |
-| API 키 | Firebase Functions + Secret Manager (`OPENCODE_API_KEY` 재사용) |
-| AI 모델 | DeepSeek V4.1 Flash. 실패 시 규칙 채점·기본 힌트로 폴백 |
+| API 키 | 교사 브라우저에만 저장하는 Gemini API 키(BYOK). 서버 시크릿 없음 |
+| AI 모델 | Gemini 3.5 Flash-Lite. 교사 키가 없거나 실패하면 규칙 검사·규칙 채점으로 폴백 |
 | 학급 순위 | 제공하지 않음. 개인 성장 + 학급 오류 유형 약점만 |
 
 ### 14.2 확정된 결정

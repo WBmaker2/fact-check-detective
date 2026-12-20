@@ -8,7 +8,7 @@
 
 - 대상: 초등 4~6학년
 - 수업: 40분, 사건 1개
-- 스택: React 19 + TypeScript + Vite, Firebase Auth·Firestore·Hosting·Functions v2, DeepSeek V4.1 Flash
+- 스택: React 19 + TypeScript + Vite, Firebase Auth·Firestore·Hosting·Functions v2, Gemini 3.5 Flash-Lite (교사 BYOK)
 - 기준 문서: [`DESIGN.md`](./DESIGN.md)
 - 구현 계획: [`docs/IMPLEMENTATION-PLAN.md`](./docs/IMPLEMENTATION-PLAN.md)
 - Phase 2 계획: [`docs/PHASE-2-PLAN.md`](./docs/PHASE-2-PLAN.md)
@@ -22,8 +22,8 @@
 ## 주요 기능
 
 - 학생: 학급 코드 입장, 이어하기 코드, 기사·자료 읽기, 글자 크기·읽어주기·낱말 도우미, 의심 표시, 근거 인용, 힌트, 제출, 수사 보고서
-- 교사: 학급 생성·수정·삭제, 기본 사건 4개, AI 사건 생성(주제/내 자료), PDF·DOCX·HWP·HWPX 텍스트 추출, 수정 에디터, 품질 검사, 공개, 대시보드, 파일럿 CSV, 교사 가이드, AI 사용량, 자료 라이브러리, 파일 나누기
-- 운영: 최고 관리자(마스터) 계정, 교사 Google 계정 허용 목록 등록·수정·삭제(`/admin/teachers`), 일일 운영 요약(`fcdOpsDaily`), 주간 운영 요약(`fcdOpsWeekly`), 15분 알림 점검(`fcdOpsAlertScan`), 관리자 운영 화면(`/admin/ops`), 학급 파일럿 리포트(`npm run pilot:report`), 교사 화면 AI 안정성·예산·화면 오류·정리 상태
+- 교사: 학급 생성·수정·삭제, 기본 사건 4개, 내 Gemini API 키(BYOK) 연결, AI 사건 생성(주제/내 자료), PDF·DOCX·HWP·HWPX 텍스트 추출, 수정 에디터, 품질 검사, 공개, 대시보드, 파일럿 CSV, 교사 가이드, AI 사용량(호출·토큰), 자료 라이브러리, 파일 나누기
+- 운영: 최고 관리자(마스터) 계정, 교사 Google 계정 허용 목록 등록·수정·삭제(`/admin/teachers`), 일일 운영 요약(`fcdOpsDaily`), 주간 운영 요약(`fcdOpsWeekly`), 15분 알림 점검(`fcdOpsAlertScan`), 관리자 운영 화면(`/admin/ops`), 학급 파일럿 리포트(`npm run pilot:report`), 교사 화면 AI 안정성·토큰 사용량·화면 오류·정리 상태
 
 ## 핵심 원칙
 
@@ -45,7 +45,7 @@
 | Hosting | `teaching-lab-factcheck` / dev: `teaching-lab-factcheck-dev` |
 | Auth | 같은 프로젝트의 Google·익명 인증 |
 | 교사 허용 목록 | 기존 `teacherAllowlist` 재사용 + `fcTeacherAllowlist` 보조 |
-| AI 키 | 기존 `OPENCODE_API_KEY` Secret Manager 시크릿 |
+| AI 키 | 교사가 설정에서 연결하는 Gemini API 키(BYOK). 브라우저에만 저장하고 서버 시크릿을 쓰지 않는다 |
 
 `firebase.json`의 Firestore 대상은 `factcheck` 데이터베이스만 가리킵니다. 따라서 `firebase deploy --only firestore`를 실행해도 티칭 랩의 기본 데이터베이스 규칙은 바뀌지 않습니다.
 
@@ -86,7 +86,6 @@ App Check가 켜진 운영 환경에서 도메인이 없으면 Functions 호출�
 ```bash
 npm install
 npm --prefix functions install
-cp functions/.secret.local.example functions/.secret.local
 ```
 
 에뮬레이터를 실행합니다.
@@ -111,6 +110,7 @@ npm run dev
 - 데모 교사: `teacher@example.com` / `factcheck1234`
 - 데모 관리자: `admin@example.com` / `factcheck1234` (시드에 `role: admin` 프로필 포함)
 - `.env.local`에 `VITE_USE_EMULATORS=1`이 있어야 에뮬레이터에 연결됩니다. 관리자 로그인 버튼을 보려면 `VITE_DEV_ADMIN_EMAIL`·`VITE_DEV_ADMIN_PASSWORD`도 넣으세요.
+- 에뮬레이터에서는 실제 Gemini 키 없이 모의 AI로 동작합니다. 운영·dev 배포에서는 교사가 **설정 → 내 Gemini API 키**에서 본인 키를 연결해야 AI 사건 생성이 동작합니다.
 - 운영 최고 관리자(마스터) 계정은 `ketarou85@gmail.com`입니다. 관리자로 로그인하면 `/admin/teachers`에서 교사 Google 계정을 등록·수정·삭제할 수 있습니다.
 - 추가 관리자가 필요하면 Functions 환경 변수 `ADMIN_EMAILS`에 쉼표로 구분해 등록합니다. 예: `ADMIN_EMAILS=ops@school.kr`
 - `build:dev`·`build:prod`·배포 스크립트는 `VITE_USE_EMULATORS=0`을 강제하므로, 실수로 에뮬레이터 빌드가 배포되지 않습니다. 그래도 `.env.local`은 커밋하지 마세요.
@@ -128,7 +128,7 @@ npm run build:dev
 - 점수 계산, 인용문 정규화, 기본 사건 4개의 근거 검증 테스트가 포함되어 있습니다.
 - PDF·DOCX·HWP·HWPX 텍스트 추출, 파일 형식·크기 검증, 개인정보 패턴 경고, 2,000자 절단, 파일 나누기 테스트가 포함되어 있습니다.
 - 에뮬레이터 수동 점검: 학생 입장 → 주장 표시 → 자료 인용 → 힌트 → 제출 → 보고서, 교사 로그인 → 사건 생성 → 공개 → 학생 기록.
-- 파일 업로드·학생 흐름 E2E: `npm run test:e2e`가 에뮬레이터와 Vite를 자동으로 띄우고, DOCX·PDF·HWPX·HWP 추출, 미리보기, Esc 닫기, 암호 PDF 오류, 2,000자 절단, 파일 나누기, 자료 라이브러리, 5명 학생 입장→인용→제출→보고서를 확인합니다. 마지막에는 5명 리허설 세션으로 `pilot-report.md`도 자동 생성합니다. 처음 한 번은 `npx playwright install chromium`으로 브라우저를 설치하세요. CI는 `.github/workflows/verify.yml`에서 실행됩니다.
+- 파일 업로드·학생 흐름 E2E: `npm run test:e2e`가 에뮬레이터와 Vite를 자동으로 띄우고, DOCX·PDF·HWPX·HWP 추출, 미리보기, Esc 닫기, 암호 PDF 오류, 2,000자 절단, 파일 나누기, 자료 라이브러리, 교사 Gemini 키 연결·확인·해제, 5명 학생 입장→인용→제출→보고서를 확인합니다. 마지막에는 5명 리허설 세션으로 `pilot-report.md`도 자동 생성합니다. 처음 한 번은 `npx playwright install chromium`으로 브라우저를 설치하세요. CI는 `.github/workflows/verify.yml`에서 실행됩니다.
 - 배포 전 전체 검증: `npm run verify:release` (단위 테스트·타입 검사·Functions typecheck·build:dev·E2E).
 - Firestore 규칙 확인: 학생은 `fcCaseAnswers`를 읽을 수 없고, `fcCaseSessions` 쓰기는 Functions만 가능합니다.
 - 보존: 매일 03:00(KST)에 30일 지난 수사 기록과 90일 지난 AI 사용량을 자동 삭제합니다. 교사는 학생 기록 화면에서 개별 기록을 즉시 삭제할 수 있습니다.
@@ -164,5 +164,6 @@ docs/                구현·운영·파일럿 계획, 업데이트 내역
 - **자료 라이브러리:** 교사가 저장한 자료 카드는 본문 텍스트만 `fcTeacherSources`에 보관하며 본인만 읽고 쓸 수 있다. 학급을 삭제하면 함께 지운다.
 - **스캔 PDF OCR:** 아직 넣지 않는다. 파일럿에서 스캔 PDF 수요가 확인되면 브라우저 OCR부터 검토한다. 지금은 텍스트가 없으면 직접 붙여넣기로 안내한다.
 - **학급 순위:** 넣지 않는다. 개인 성장과 학급 오류 유형 약점을 보여준다.
-- **AI 폴백:** AI 키가 없거나 실패하면 기본 사건과 규칙 채점으로 끝까지 플레이할 수 있다.
-- **운영 모니터링:** 앱 지표는 `fcAiEvents`·`fcClientErrors`·`fcSystem/aiBudget`·`fcOpsDaily`·`fcOpsWeekly`로 모은다. 관리자 운영 화면은 `/admin/ops`이고, 교사 계정 관리는 `/admin/teachers`이다. Cloud Monitoring 대시보드와 P1 알림은 콘솔에서 별도 설정한다. P3 fingerprint는 일일 요약과 관리자 화면에 표시한다.
+- **AI 폴백:** 교사 Gemini 키가 없거나 실패하면 AI 사건 생성은 키 연결을 안내하고, 품질 검사는 규칙 검사로 진행합니다. 학생 제출 보고서는 항상 규칙 채점으로 끝까지 만들어진다.
+- **BYOK:** Gemini API 키는 교사 브라우저에만 저장하고 AI 요청 때마다 서버로 전달한다. 서버·Firestore에 저장하지 않으며, 학생 기기에서는 키를 쓸 수 없어 학생 제출은 규칙 채점으로 처리한다.
+- **운영 모니터링:** 앱 지표는 `fcAiEvents`·`fcAiUsage`·`fcClientErrors`·`fcOpsDaily`·`fcOpsWeekly`로 모은다. 관리자 운영 화면은 `/admin/ops`이고, 교사 계정 관리는 `/admin/teachers`이다. Cloud Monitoring 대시보드와 P1 알림은 콘솔에서 별도 설정한다. P3 fingerprint는 일일 요약과 관리자 화면에 표시한다.

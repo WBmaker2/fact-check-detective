@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import { appError } from '../shared/errors';
 import type { AiUsageContext } from '../shared/usage';
-import { callOpenCode, type ChatMessage } from './opencode';
+import { callGemini, type ChatMessage } from './gemini';
 
 export function extractJson(text: string): string {
   const cleaned = text.replace(/```(?:json)?/gi, '').trim();
@@ -39,7 +39,7 @@ export function parseWithSchema<T>(schema: z.ZodType<T>, text: string): T {
     console.log(
       JSON.stringify({
         severity: 'WARNING',
-        fn: 'opencode',
+        fn: 'gemini',
         code: 'AI_INVALID_JSON_DETAIL',
         textLength: text.length,
         issues: issues?.slice(0, 6).map((issue) => ({
@@ -75,23 +75,22 @@ function assertTimeLeft(deadlineAt?: number, requestId?: string): void {
 }
 
 async function callWithEmptyRetry(args: {
+  apiKey: string;
   messages: ChatMessage[];
   sessionId: string;
   requestId: string;
-  effort?: 'none' | 'low' | 'high' | 'max';
-  temperature?: number;
   maxTokens: number;
   usageContext?: AiUsageContext;
   deadlineAt?: number;
 }): Promise<string> {
   const timeoutMs = Math.min(45_000, remainingMs(args.deadlineAt) ?? 45_000);
   try {
-    const result = await callOpenCode({ ...args, timeoutMs });
+    const result = await callGemini({ ...args, timeoutMs });
     return result.text;
   } catch (error) {
     if (!isRetryableEmpty(error)) throw error;
     assertTimeLeft(args.deadlineAt, args.requestId);
-    const result = await callOpenCode({
+    const result = await callGemini({
       ...args,
       timeoutMs: Math.min(45_000, remainingMs(args.deadlineAt) ?? 45_000),
       messages: [
@@ -106,11 +105,10 @@ async function callWithEmptyRetry(args: {
 
 export async function callStructured<T>(args: {
   schema: z.ZodType<T>;
+  apiKey: string;
   messages: ChatMessage[];
   sessionId: string;
   requestId: string;
-  effort?: 'none' | 'low' | 'high' | 'max';
-  temperature?: number;
   maxTokens?: number;
   usageContext?: AiUsageContext;
   deadlineAt?: number;
@@ -132,11 +130,10 @@ export async function callStructured<T>(args: {
             : 'JSON 형식을 다시 확인하세요. 코드 블록·설명·주석 없이 스키마에 맞는 JSON 객체 하나만 출력하세요.',
       });
       assertTimeLeft(args.deadlineAt, args.requestId);
-      const repaired = await callOpenCode({
+      const repaired = await callGemini({
+        apiKey: args.apiKey,
         messages: repairMessages,
         sessionId: args.sessionId,
-        effort: args.effort,
-        temperature: 0,
         maxTokens: expandedTokens(maxTokens),
         requestId: args.requestId,
         usageContext: args.usageContext,

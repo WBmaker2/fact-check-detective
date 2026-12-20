@@ -8,10 +8,10 @@ import { AI_OPTIONS } from '../shared/options';
 import { caseGenerateSchema, parseInput } from '../shared/validate';
 import { failCallable } from '../shared/callable';
 import { allocateCaseNumber } from '../shared/caseStore';
-import { checkBudget, checkDailyQuota } from '../shared/usage';
+import { checkDailyQuota } from '../shared/usage';
 import { buildLocalQuality, isAllowedTopic } from '../shared/safety';
 import { recordAiEvent } from '../shared/aiEvents';
-import { isMockMode } from '../ai/opencode';
+import { isMockMode, requireGeminiKey } from '../ai/gemini';
 import { callStructured } from '../ai/parse';
 import { buildGenerateFromSourcesMessages, buildGenerateMessages } from '../ai/prompts';
 import { generatedDraftSchema, generatedSourcesDraftSchema, type GeneratedDraft } from '../ai/schemas';
@@ -53,12 +53,13 @@ export const fcdCaseGenerate = onCall(
       if (isSourcesMode && (!input.teacherSources || input.teacherSources.length < 2)) {
         throw appError('INVALID_INPUT', '자료를 2개 이상 넣어 주세요.', requestId);
       }
-      if (isSourcesMode && isMockMode()) {
+      const mockMode = isMockMode();
+      const geminiApiKey = mockMode ? '' : requireGeminiKey(input.geminiApiKey, requestId);
+      if (isSourcesMode && mockMode) {
         throw appError('AI_UNAVAILABLE', '내 자료로 만들기는 실제 AI 연결이 필요해요.', requestId);
       }
 
       await checkDailyQuota(profile.uid, 'teacher');
-      await checkBudget();
 
       const preparedTeacherSources = (input.teacherSources ?? []).map((source, index) => ({
         ...source,
@@ -66,10 +67,9 @@ export const fcdCaseGenerate = onCall(
         origin: 'teacher' as const,
       }));
       const aiArgs = {
+        apiKey: geminiApiKey,
         sessionId: `generate-${profile.uid}-${Date.now()}`,
         requestId,
-        effort: 'none' as const,
-        temperature: 0.7,
         maxTokens: 8000,
         usageContext: {
           uid: profile.uid,
@@ -82,7 +82,7 @@ export const fcdCaseGenerate = onCall(
 
       let draft: GeneratedDraft;
       const aiStartedAt = Date.now();
-      if (isMockMode()) {
+      if (mockMode) {
         draft = mockGenerateDraft(input);
       } else {
         try {
@@ -167,7 +167,7 @@ export const fcdCaseGenerate = onCall(
 
       const baseValidation = validateCaseBundle(factCase, sources, answerKey);
       const selectedTypes = new Set(input.errorTypes);
-      const typeIssues = isMockMode()
+      const typeIssues = mockMode
         ? []
         : draft.answerKey.claims
             .filter((claim) => claim.isFalse && claim.errorType && !selectedTypes.has(claim.errorType))
@@ -210,7 +210,7 @@ export const fcdCaseGenerate = onCall(
           quality: quality.overall,
           verdict: quality.verdict,
           issues: validation.issues.length,
-          mock: isMockMode(),
+          mock: mockMode,
         },
       });
 

@@ -24,6 +24,8 @@ import type {
   CaseStartResponse,
   CaseSubmitRequest,
   CaseSubmitResponse,
+  GeminiKeyCheckRequest,
+  GeminiKeyCheckResponse,
   ClassroomCreateRequest,
   ClassroomCreateResponse,
   ClassroomUpdateRequest,
@@ -101,6 +103,8 @@ export const api = {
     call<DeleteSessionRequest, DeleteSessionResponse>('fcdDeleteSession', data, 20_000),
   usageSummary: () =>
     call<Record<string, never>, UsageSummaryResponse>('fcdUsageSummary', {}, 20_000),
+  geminiKeyCheck: (data: GeminiKeyCheckRequest) =>
+    call<GeminiKeyCheckRequest, GeminiKeyCheckResponse>('fcdGeminiKeyCheck', data, 30_000),
   adminTeacherList: () =>
     call<Record<string, never>, AdminTeacherListResponse>('fcdAdminTeacherList', {}, 20_000),
   adminTeacherCreate: (data: AdminTeacherCreateRequest) =>

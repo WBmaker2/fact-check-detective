@@ -4,17 +4,16 @@ import { db } from '../shared/firebase';
 import { requireStudent } from '../shared/auth';
 import { appError, newRequestId } from '../shared/errors';
 import { logEvent } from '../shared/logger';
-import { AI_OPTIONS } from '../shared/options';
+import { BASE_OPTIONS } from '../shared/options';
 import { caseSubmitSchema, parseInput } from '../shared/validate';
 import { failCallable } from '../shared/callable';
 import { getAnswerKey, getCase, getSources } from '../shared/caseStore';
 import type { CaseSubmitRequest, StudentFlag } from '../../../shared/contracts/case';
 import { buildReport, evaluateFlag, scoreSubmission } from '../../../shared/scoring';
 import { loadStudentSession, sanitizeFlags } from './flags';
-import { evaluateFlagsWithAi } from './evaluate';
 
 export const fcdCaseSubmit = onCall(
-  { ...AI_OPTIONS, timeoutSeconds: 90 },
+  { ...BASE_OPTIONS, timeoutSeconds: 30 },
   async (request) => {
     const requestId = newRequestId();
     const startedAt = Date.now();
@@ -50,28 +49,16 @@ export const fcdCaseSubmit = onCall(
       const flags = sanitizeFlags(input.flags, factCase, sources, { requireComplete: true });
       const sourceById = new Map(sources.map((source) => [source.id, source]));
 
-      const ai = await evaluateFlagsWithAi({
-        uid: profile.uid,
-        classroomId: profile.classroomId,
-        sessionId: session.id,
-        requestId,
-        factCase,
-        sources,
-        answerKey,
-        flags,
-      });
-      const aiByClaim = new Map((ai?.flags ?? []).map((item) => [item.claimId, item]));
-
+      // Gemini 키는 교사 브라우저에만 있어 학생 기기에서는 쓸 수 없다.
+      // 학생 보고서는 자료 인용과 규칙 기반 채점으로 만든다.
       const evaluations = flags.map((flag: StudentFlag) => {
         const answer = answerByClaim.get(flag.claimId);
         if (!answer) throw appError('CASE_NOT_READY', undefined, requestId);
-        const aiHint = aiByClaim.get(flag.claimId);
-        return evaluateFlag(flag, answer, sourceById.get(flag.sourceId), aiHint);
+        return evaluateFlag(flag, answer, sourceById.get(flag.sourceId));
       });
 
       const { scores, evaluation } = scoreSubmission(flags, answerKey, evaluations, {
-        engine: ai ? 'ai' : 'rules',
-        coachNote: ai?.coachNote,
+        engine: 'rules',
       });
       const report = buildReport(
         factCase,

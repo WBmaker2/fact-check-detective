@@ -9,7 +9,7 @@ export function Privacy() {
         <PaperCard className="prose-card">
           <span className="eyebrow">PRIVACY & SAFETY</span>
           <h1>개인정보 수집·이용 안내</h1>
-          <p className="muted">최종 업데이트: 2026-11-30</p>
+          <p className="muted">최종 업데이트: 2026-12-20</p>
 
           <h2>1. 학생</h2>
           <ul>
@@ -27,10 +27,11 @@ export function Privacy() {
 
           <h2>3. AI 처리</h2>
           <ul>
-            <li>AI 요청은 Firebase Functions 서버를 통해서만 전송됩니다. 브라우저에는 API 키가 없습니다.</li>
+            <li>AI 요청은 Firebase Functions 서버를 거쳐 교사가 연결한 Gemini API 키로 전송됩니다.</li>
+            <li>Gemini API 키는 교사 브라우저에만 저장되며 서버나 데이터베이스에 보관하지 않습니다.</li>
+            <li>학생 제출 보고서는 서버 규칙 기반 채점으로 만들고, AI는 교사의 사건 초안 생성·품질 검수에 사용합니다.</li>
             <li>학생 판정문에 실명·연락처를 쓰지 않도록 안내합니다.</li>
-            <li>AI는 사건 생성·품질 검수·채점 보조에 쓰이며, 최종 공개와 판단은 교사가 합니다.</li>
-            <li>AI 제공자 정책상 제로 리텐션을 전제로 하지만, 민감한 정보는 보내지 않습니다.</li>
+            <li>최종 공개와 판단은 교사가 하며, AI 사용량은 각 교사의 Google 계정에 청구됩니다.</li>
           </ul>
 
           <h2>4. 로그</h2>

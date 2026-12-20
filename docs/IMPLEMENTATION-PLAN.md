@@ -1,5 +1,7 @@
 # 팩트체크 수사대 구현 계획
 
+> 2026-12-20 전환 메모: AI는 OpenCode DeepSeek 대신 교사가 브라우저에 연결하는 BYOK Gemini 3.5 Flash-Lite를 사용한다. 아래 OpenCode·Secret Manager·서버 예산 설명은 초기 구현 당시 기록이다. 현재 구조는 `README.md`와 `DESIGN.md`를 따른다.
+
 | 항목 | 내용 |
 |---|---|
 | 문서 버전 | 1.0 |

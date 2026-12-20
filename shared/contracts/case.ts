@@ -453,6 +453,8 @@ export interface CaseGenerateRequest {
   errorTypes: ErrorType[];
   sourceCount: 2 | 3 | 4 | 5;
   teacherSources?: TeacherSourceInput[];
+  /** 교사 브라우저에만 저장된 Gemini API 키. 서버에 저장하지 않는다. */
+  geminiApiKey?: string;
 }
 
 export interface CaseGenerateResponse {
@@ -463,10 +465,23 @@ export interface CaseGenerateResponse {
 
 export interface CaseQualityRequest {
   caseId: string;
+  /** 교사 브라우저에만 저장된 Gemini API 키. 서버에 저장하지 않는다. */
+  geminiApiKey?: string;
 }
 
 export interface CaseQualityResponse {
   quality: CaseQuality;
+  /** 실제 Gemini 검수를 사용했는지. 키가 없거나 실패하면 false(규칙 검수). */
+  aiUsed?: boolean;
+}
+
+export interface GeminiKeyCheckRequest {
+  apiKey: string;
+}
+
+export interface GeminiKeyCheckResponse {
+  ok: boolean;
+  model: string;
 }
 
 export interface CaseReviewGetRequest {
@@ -548,11 +563,17 @@ export interface AiHealthSummary {
   fallbackRate: number;
 }
 
+export interface UsageTokens {
+  calls: number;
+  promptTokens: number;
+  completionTokens: number;
+  reasoningTokens: number;
+}
+
 export interface UsageSummaryResponse {
-  today: { calls: number; promptTokens: number; completionTokens: number; costUsd: number };
-  month: { calls: number; costUsd: number };
+  today: UsageTokens;
+  month: UsageTokens;
   dailyLimit: number;
-  budget: { limitUsd: number; usedUsd: number; ratio: number };
   aiHealth: AiHealthSummary;
   ops: {
     clientErrors7d: number;

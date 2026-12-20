@@ -1,6 +1,5 @@
 import { Timestamp } from 'firebase-admin/firestore';
 import { db } from '../shared/firebase';
-import { monthlyBudgetLimit } from '../shared/usage';
 
 export interface AiMetrics {
   total: number;
@@ -48,11 +47,11 @@ export interface CleanupInfo {
   stale: boolean;
 }
 
-export interface BudgetInfo {
-  month: string | null;
-  costUsd: number;
-  limitUsd: number;
-  ratio: number;
+export interface UsageMetricsInfo {
+  calls: number;
+  promptTokens: number;
+  completionTokens: number;
+  reasoningTokens: number;
 }
 
 export function toDate(value: unknown): Date | null {
@@ -246,16 +245,16 @@ export async function latestCleanupInfo(now = new Date()): Promise<CleanupInfo> 
   };
 }
 
-export async function readBudgetInfo(): Promise<BudgetInfo> {
-  const snap = await db.doc('fcSystem/aiBudget').get();
-  const data = snap.data() ?? {};
-  const month = typeof data.month === 'string' ? data.month : null;
-  const costUsd = month && month === kstDate().slice(0, 7) ? numberValue(data.costUsd) : 0;
-  const limitUsd = monthlyBudgetLimit();
-  return {
-    month,
-    costUsd,
-    limitUsd,
-    ratio: limitUsd > 0 ? Math.round((costUsd / limitUsd) * 1000) / 1000 : 0,
-  };
+/** 하루 동안 각 교사의 BYOK Gemini 키로 발생한 호출·토큰 합계. */
+export async function collectUsageMetrics(date: string): Promise<UsageMetricsInfo> {
+  const snap = await db.collection('fcAiUsage').where('date', '==', date).limit(5000).get();
+  const totals: UsageMetricsInfo = { calls: 0, promptTokens: 0, completionTokens: 0, reasoningTokens: 0 };
+  for (const doc of snap.docs) {
+    const data = doc.data();
+    totals.calls += numberValue(data.calls);
+    totals.promptTokens += numberValue(data.promptTokens);
+    totals.completionTokens += numberValue(data.completionTokens);
+    totals.reasoningTokens += numberValue(data.reasoningTokens);
+  }
+  return totals;
 }

@@ -1,3 +1,17 @@
+## 2026-12-20
+
+- AI 모델을 OpenCode DeepSeek에서 **Gemini 3.5 Flash-Lite**로 전환하고, 기존 OpenCode DeepSeek API 연결을 제거했습니다.
+- 교사 설정에 **내 Gemini API 키(BYOK)** 연결을 추가했습니다. 키 연결 전에 Gemini API로 한 번 확인하고, 연결 확인·연결 해제·새 키로 바꾸기를 할 수 있습니다.
+- Gemini API 키는 교사의 AI 요청에만 쓰며 서버나 데이터베이스에 보관하지 않습니다.
+- 키가 연결되지 않았거나 키 오류가 나면 사건 만들기 화면에서 연결을 안내하고, 품질 검사는 규칙 검사로 계속 진행합니다.
+- 학생 제출 보고서는 서버 규칙 기반 채점으로 만들도록 바꿨습니다. 학생은 Gemini 키를 입력하지 않습니다.
+- 서버 부담 AI 월 예산과 비용 차단을 없앴습니다. 교사 설정과 관리자 운영 화면은 AI 호출·토큰 사용량을 표시합니다.
+- 개인정보 안내와 화면 안내 문구를 BYOK 방식에 맞게 고쳤습니다.
+- 교사 Gemini 키 연결·확인·해제 E2E를 추가해 전체 E2E 8개, 단위 테스트 58개, TypeScript 검사, Functions typecheck, 빌드가 통과했습니다.
+- BYOK Gemini 전환을 dev와 운영에 배포했습니다. 기존 서버 AI 키를 참조하던 AI 함수 3개는 새 BYOK 함수로 재생성해 서버 키 연결을 완전히 끊었습니다.
+  - dev: https://teaching-lab-factcheck-dev.web.app/
+  - 운영: https://teaching-lab-factcheck.web.app/
+
 ## 2026-12-02
 
 - `ketarou85@gmail.com`을 최고 관리자(마스터) 계정으로 등록했습니다. 이 Google 계정으로 로그인하면 관리자 화면이 열립니다.

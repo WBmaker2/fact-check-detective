@@ -21,6 +21,7 @@ import { fcdOpsDaily } from './ops/daily';
 import { fcdOpsWeekly } from './ops/weekly';
 import { fcdOpsAlertScan } from './ops/alerts';
 import { fcdLogClientError } from './shared/clientError';
+import { fcdGeminiKeyCheck } from './case/geminiKey';
 import {
   fcdAdminTeacherCreate,
   fcdAdminTeacherDelete,
@@ -53,6 +54,7 @@ export {
   fcdOpsWeekly,
   fcdOpsAlertScan,
   fcdLogClientError,
+  fcdGeminiKeyCheck,
   fcdAdminTeacherList,
   fcdAdminTeacherCreate,
   fcdAdminTeacherUpdate,

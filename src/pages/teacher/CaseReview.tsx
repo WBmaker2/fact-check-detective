@@ -15,6 +15,8 @@ import { SourceViewer } from '../../components/case/SourcePanel';
 import { api } from '../../lib/functions';
 import { AppError, toAppError } from '../../lib/errors';
 import { GRADE_LABEL } from '../../lib/format';
+import { isEmulatorMode, loadGeminiKey } from '../../lib/geminiKey';
+import { useAuth } from '../../app/providers';
 import { validateCaseBundle } from '../../../shared/scoring';
 import type { CaseQuality, CaseReviewGetResponse } from '../../../shared/contracts/case';
 
@@ -32,6 +34,7 @@ function qualityTone(verdict: CaseQuality['verdict']): 'teal' | 'sun' | 'stamp' 
 
 export function CaseReview() {
   const { caseId = '' } = useParams();
+  const { profile } = useAuth();
   const [bundle, setBundle] = useState<CaseReviewGetResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<AppError | null>(null);
@@ -75,11 +78,18 @@ export function CaseReview() {
     setChecking(true);
     setActionError(null);
     try {
-      const result = await api.caseQuality({ caseId });
+      const result = await api.caseQuality({
+        caseId,
+        geminiApiKey: profile ? loadGeminiKey(profile.uid) || undefined : undefined,
+      });
       setBundle((current) =>
         current ? { ...current, answerKey: { ...current.answerKey, quality: result.quality } } : current,
       );
-      setNotice('AI 품질 검사를 마쳤어요.');
+      setNotice(
+        result.aiUsed
+          ? 'AI 품질 검사를 마쳤어요.'
+          : '규칙 기반 품질 검사로 마쳤어요. Gemini 키를 연결하면 AI 검수도 함께 해요.',
+      );
     } catch (caught) {
       setActionError(toAppError(caught));
     } finally {
@@ -179,6 +189,13 @@ export function CaseReview() {
 
         {notice ? <div className="toast" role="status">{notice}</div> : null}
         {actionError ? <div style={{ marginBottom: 12 }}><Alert requestId={actionError.requestId}>{actionError.message}</Alert></div> : null}
+        {!loadGeminiKey(profile?.uid) && !isEmulatorMode() ? (
+          <div style={{ marginBottom: 12 }}>
+            <Alert variant="sun">
+              Gemini API 키가 연결되지 않았어요. AI 품질 검사는 <Link to="/teacher/settings">설정에서 내 Gemini 키 연결</Link> 후 사용할 수 있어요.
+            </Alert>
+          </div>
+        ) : null}
 
         <div className="review-grid">
           <div className="review-main">

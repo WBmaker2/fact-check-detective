@@ -3799,6 +3799,82 @@ svg {
   margin-top: 14px;
 }
 
+.ai-key-card .row--between {
+  align-items: flex-start;
+}
+
+.ai-key-connected {
+  margin-top: 12px;
+  padding: 10px 11px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 253, 248, 0.62);
+}
+
+.ai-key-connected .account-row {
+  margin-top: 0;
+}
+
+.ai-key-connected .avatar-chip {
+  display: grid;
+  place-items: center;
+}
+
+.ai-key-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.ai-key-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.ai-key-form .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.ai-key-form .btn {
+  flex: 0 0 auto;
+  min-height: 50px;
+}
+
+.ai-key-card .alert {
+  margin-top: 10px;
+}
+
+.ai-key-help {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1.5px dashed var(--line);
+}
+
+.ai-key-help a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--teal-deep);
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 560px) {
+  .ai-key-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* 업데이트 내역                                                      */
 /* ------------------------------------------------------------------ */
@@ -5162,7 +5238,7 @@ svg {
 }
 
 /* ------------------------------------------------------------------ */
-/* AI 안정성·예산                                                     */
+/* AI 안정성·토큰 경고                                              */
 /* ------------------------------------------------------------------ */
 .budget-row {
   margin: 10px 0 12px;

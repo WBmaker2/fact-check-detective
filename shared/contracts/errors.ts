@@ -3,6 +3,8 @@ export type AppErrorCode =
   | 'AI_UNAVAILABLE'
   | 'AI_EMPTY'
   | 'AI_INVALID_JSON'
+  | 'AI_KEY_MISSING'
+  | 'AI_KEY_INVALID'
   | 'CASE_NOT_FOUND'
   | 'CASE_NOT_READY'
   | 'CLASS_NOT_FOUND'

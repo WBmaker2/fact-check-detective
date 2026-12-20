@@ -43,19 +43,19 @@ export interface OpsCleanupInfo {
   stale: boolean;
 }
 
-export interface OpsBudgetInfo {
-  month: string | null;
-  costUsd: number;
-  limitUsd: number;
-  ratio: number;
+export interface OpsUsageMetrics {
+  calls: number;
+  promptTokens: number;
+  completionTokens: number;
+  reasoningTokens: number;
 }
 
 export interface OpsDailySummary {
   date: string;
   sessions: OpsSessionMetrics;
   ai: OpsAiMetrics;
+  usage?: OpsUsageMetrics;
   clientErrors: OpsClientErrorMetrics;
-  budget: OpsBudgetInfo;
   cleanup: OpsCleanupInfo;
   generatedAt?: unknown;
 }
@@ -64,8 +64,8 @@ export interface OpsWeeklyDailyRow {
   date: string;
   sessions: Pick<OpsSessionMetrics, 'started' | 'completed' | 'completionRate' | 'submitted'>;
   ai: Pick<OpsAiMetrics, 'total' | 'fallback' | 'error' | 'fallbackRate'>;
+  usage?: OpsUsageMetrics;
   clientErrors: { total: number };
-  budget: Pick<OpsBudgetInfo, 'costUsd' | 'ratio'>;
 }
 
 export interface OpsWeeklySummary {
@@ -74,8 +74,8 @@ export interface OpsWeeklySummary {
   days: number;
   sessions: OpsSessionMetrics;
   ai: OpsAiMetrics;
+  usage?: OpsUsageMetrics;
   clientErrors: OpsClientErrorMetrics;
-  budget: OpsBudgetInfo;
   cleanup: OpsCleanupInfo;
   daily: OpsWeeklyDailyRow[];
   generatedAt?: unknown;

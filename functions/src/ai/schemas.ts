@@ -100,20 +100,4 @@ export const aiQualitySchema = z.object({
   verdict: z.enum(['approve', 'review', 'reject']),
 });
 
-export const aiEvaluationSchema = z.object({
-  flags: z
-    .array(
-      z.object({
-        claimId: z.string().min(1).max(20),
-        relevance: z.number().min(0).max(100),
-        verdictScore: z.number().min(0).max(100),
-        strengths: z.array(z.string().max(160)).max(2),
-        improvements: z.array(z.string().max(160)).max(2),
-      }),
-    )
-    .max(12),
-  coachNote: z.string().min(5).max(240),
-});
-
 export type AiQuality = z.infer<typeof aiQualitySchema>;
-export type AiEvaluation = z.infer<typeof aiEvaluationSchema>;

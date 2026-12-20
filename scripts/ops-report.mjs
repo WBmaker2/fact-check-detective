@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * 운영자용 일일 리포트 CLI.
- * `fcOpsDaily` 문서를 읽어 최근 며칠의 수업·AI·오류·예산 상태를 보여 준다.
+ * `fcOpsDaily` 문서를 읽어 최근 며칠의 수업·AI·오류·토큰 사용량을 보여 준다.
  *
  * 사용:
  *   gcloud auth application-default login
@@ -62,7 +62,7 @@ try {
     const sessions = row.sessions ?? {};
     const ai = row.ai ?? {};
     const errors = row.clientErrors ?? {};
-    const budget = row.budget ?? {};
+    const usage = row.usage ?? {};
     const cleanup = row.cleanup ?? {};
     console.log('');
     console.log(`■ ${row.date ?? '날짜 없음'}`);
@@ -86,7 +86,7 @@ try {
       }
     }
     console.log(
-      `  예산: $${number(budget.costUsd, 2)} / $${number(budget.limitUsd)} (${percent(Math.round((budget.ratio ?? 0) * 100))})`,
+      `  AI(BYOK): 호출 ${usage.calls ?? ai.total ?? 0} · 입력 토큰 ${usage.promptTokens ?? 0} · 출력 토큰 ${usage.completionTokens ?? 0} · 폴백률 ${percent(ai.fallbackRate)}`,
     );
     console.log(
       `  정리: ${cleanup.lastRunAt ?? '기록 없음'}${cleanup.stale ? ' · 36시간 초과' : ''}`,
@@ -100,9 +100,8 @@ try {
       const sessions = week.sessions ?? {};
       const ai = week.ai ?? {};
       const errors = week.clientErrors ?? {};
-      const budget = week.budget ?? {};
       console.log(
-        `  ${week.weekStart ?? '?'} ~ ${week.weekEnd ?? '?'} · 시작 ${sessions.started ?? 0} / 완료 ${sessions.completed ?? 0} (${percent(sessions.completionRate)}) · AI 폴백률 ${percent(ai.fallbackRate)} · 화면 오류 ${errors.total ?? 0}건 · 예산 ${percent(Math.round((budget.ratio ?? 0) * 100))}`,
+        `  ${week.weekStart ?? '?'} ~ ${week.weekEnd ?? '?'} · 시작 ${sessions.started ?? 0} / 완료 ${sessions.completed ?? 0} (${percent(sessions.completionRate)}) · AI 폴백률 ${percent(ai.fallbackRate)} · 화면 오류 ${errors.total ?? 0}건 · 토큰 ${usage.promptTokens ?? 0}+${usage.completionTokens ?? 0}`,
       );
       if ((errors.p3 ?? []).length > 0) {
         console.log(`    P3 fingerprint ${errors.p3.length}개: ${errors.p3.map((item) => item.fingerprint).join(', ')}`);

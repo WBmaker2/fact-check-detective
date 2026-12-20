@@ -7,7 +7,6 @@ import {
   collectAiMetrics,
   collectClientErrorMetrics,
   latestCleanupInfo,
-  readBudgetInfo,
   toDate,
 } from './metrics';
 
@@ -100,14 +99,13 @@ async function sendAlert(input: AlertInput): Promise<void> {
   );
 }
 
-export async function runOpsAlertScan(): Promise<{ aiTotal: number; aiFallbackRate: number; clientErrors: number; budgetRatio: number; cleanupStale: boolean }> {
+export async function runOpsAlertScan(): Promise<{ aiTotal: number; aiFallbackRate: number; clientErrors: number; cleanupStale: boolean }> {
   const requestId = newRequestId();
   const startedAt = Date.now();
   const now = new Date();
-  const [ai, clientErrors, budget, cleanup] = await Promise.all([
+  const [ai, clientErrors, cleanup] = await Promise.all([
     collectAiMetrics(new Date(now.getTime() - HOUR)),
     collectClientErrorMetrics(new Date(now.getTime() - 5 * 60 * 1000)),
-    readBudgetInfo(),
     latestCleanupInfo(now),
   ]);
 
@@ -116,7 +114,7 @@ export async function runOpsAlertScan(): Promise<{ aiTotal: number; aiFallbackRa
       key: 'ai-fallback',
       level: 'P2',
       title: 'AI 폴백·오류가 1시간 20%를 넘었어요',
-      message: `최근 1시간 AI 호출 ${ai.total}건 중 폴백·오류 ${ai.fallback + ai.error}건(${ai.fallbackRate}%)입니다. 모델·예산·게이트웨이를 확인하세요.`,
+      message: `최근 1시간 AI 호출 ${ai.total}건 중 폴백·오류 ${ai.fallback + ai.error}건(${ai.fallbackRate}%)입니다. 교사별 Gemini 키 연결 상태와 모델 오류를 확인하세요.`,
       cooldownMs: HOUR,
       meta: { total: ai.total, fallback: ai.fallback, error: ai.error, rate: ai.fallbackRate },
     });
@@ -135,17 +133,6 @@ export async function runOpsAlertScan(): Promise<{ aiTotal: number; aiFallbackRa
         topFingerprint: top?.fingerprint ?? null,
         topRoute: top?.route ?? null,
       },
-    });
-  }
-
-  if (budget.ratio >= 0.8) {
-    await sendAlert({
-      key: 'budget-80',
-      level: 'P2',
-      title: 'AI 월 예산이 80%를 넘었어요',
-      message: `이번 달 AI 비용 $${budget.costUsd.toFixed(2)} / $${budget.limitUsd.toFixed(0)} (${Math.round(budget.ratio * 100)}%). AI 사건 생성·품질 검사 빈도를 줄이고 교사에게 안내하세요.`,
-      cooldownMs: 24 * HOUR,
-      meta: { costUsd: budget.costUsd, limitUsd: budget.limitUsd, ratio: budget.ratio },
     });
   }
 
@@ -170,7 +157,6 @@ export async function runOpsAlertScan(): Promise<{ aiTotal: number; aiFallbackRa
         aiTotal: ai.total,
         aiFallbackRate: ai.fallbackRate,
         clientErrors: clientErrors.total,
-        budgetRatio: budget.ratio,
         cleanupStale: cleanup.stale,
       },
     }),
@@ -180,7 +166,6 @@ export async function runOpsAlertScan(): Promise<{ aiTotal: number; aiFallbackRa
     aiTotal: ai.total,
     aiFallbackRate: ai.fallbackRate,
     clientErrors: clientErrors.total,
-    budgetRatio: budget.ratio,
     cleanupStale: cleanup.stale,
   };
 }

@@ -29,16 +29,16 @@ function percent(value: number | null | undefined): string {
   return typeof value === 'number' && Number.isFinite(value) ? `${value}%` : '-';
 }
 
-function usd(value: number | null | undefined): string {
-  return typeof value === 'number' && Number.isFinite(value) ? `$${value.toFixed(2)}` : '-';
-}
-
 function number(value: number | null | undefined, digits = 0): string {
   return typeof value === 'number' && Number.isFinite(value) ? value.toFixed(digits) : '-';
 }
 
-function budgetPercent(ratio: number | null | undefined): number {
-  return typeof ratio === 'number' && Number.isFinite(ratio) ? Math.round(ratio * 100) : 0;
+function tokens(value: number | null | undefined): string {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.round(value).toLocaleString('ko-KR') : '-';
+}
+
+function totalTokens(usage: { promptTokens?: number; completionTokens?: number; reasoningTokens?: number } | undefined): number {
+  return (usage?.promptTokens ?? 0) + (usage?.completionTokens ?? 0) + (usage?.reasoningTokens ?? 0);
 }
 
 function dailyDateLabel(date: string): string {
@@ -112,18 +112,15 @@ export function AdminOps() {
         fallbackRate: latest.ai?.fallbackRate ?? 0,
         clientErrors: latest.clientErrors?.total ?? 0,
         p3: latest.clientErrors?.p3?.length ?? 0,
-        budgetRatio: latest.budget?.ratio ?? 0,
-        budgetCost: latest.budget?.costUsd ?? 0,
+        usageCalls: latest.usage?.calls ?? 0,
+        usageTokens: totalTokens(latest.usage),
         cleanupStale: Boolean(latest.cleanup?.stale),
       }
     : null;
 
   const needsAttention = Boolean(
     summary &&
-      (summary.fallbackRate >= 10 ||
-        summary.budgetRatio >= 0.8 ||
-        summary.cleanupStale ||
-        summary.p3 > 0),
+      (summary.fallbackRate >= 10 || summary.cleanupStale || summary.p3 > 0),
   );
 
   const p3Rows = useMemo(
@@ -193,7 +190,7 @@ export function AdminOps() {
             <h2>아직 일일 운영 요약이 없어요</h2>
             <p className="muted">
               `fcdOpsDaily` 함수가 매일 04:10(KST)에 전날 기록을 만듭니다. 첫 요약이 생기면 이 화면에
-              수업·AI·화면 오류·예산 상태가 나타납니다.
+              수업·AI·토큰·화면 오류 상태가 나타납니다.
             </p>
             <a href={LOGS_URL} className="btn btn--sm btn--outline" target="_blank" rel="noreferrer">
               <Icon name="search" width={15} height={15} /> Cloud Logging에서 함수 로그 보기
@@ -207,10 +204,7 @@ export function AdminOps() {
                 <div>
                   <strong>확인이 필요한 항목이 있어요.</strong>
                   {summary && summary.fallbackRate >= 10 ? (
-                    <p>AI 폴백·오류가 {percent(summary.fallbackRate)}예요. 모델·예산·게이트웨이를 확인하세요.</p>
-                  ) : null}
-                  {summary && summary.budgetRatio >= 0.8 ? (
-                    <p>AI 월 예산이 {percent(budgetPercent(summary.budgetRatio))} 사용됐어요.</p>
+                    <p>AI 폴백·오류가 {percent(summary.fallbackRate)}예요. 모델·교사 키 연결·게이트웨이를 확인하세요.</p>
                   ) : null}
                   {summary && summary.p3 > 0 ? (
                     <p>하루 50건을 넘은 화면 오류 fingerprint가 {summary.p3}개 있어요.</p>
@@ -241,9 +235,9 @@ export function AdminOps() {
               </PaperCard>
               <PaperCard className="stat-card">
                 <span className="stat-card__icon"><Icon name="hash" width={22} height={22} /></span>
-                <span className="tiny muted">AI 월 예산</span>
-                <strong>{usd(summary?.budgetCost)}</strong>
-                <span className="tiny muted">{percent(budgetPercent(summary?.budgetRatio))} 사용</span>
+                <span className="tiny muted">AI 토큰 (BYOK)</span>
+                <strong>{tokens(summary?.usageTokens ?? 0)}<small>개</small></strong>
+                <span className="tiny muted">호출 {summary?.usageCalls ?? 0}회 · 교사 키 사용</span>
               </PaperCard>
             </div>
 
@@ -299,9 +293,9 @@ export function AdminOps() {
                               <small>호출 {day.ai?.total ?? 0} · 성공 {day.ai?.success ?? 0} · 오류 {day.ai?.error ?? 0}</small>
                             </div>
                             <div>
-                              <span className="tiny muted">예산</span>
-                              <strong>{usd(day.budget?.costUsd)} / {usd(day.budget?.limitUsd)}</strong>
-                              <small>{percent(budgetPercent(day.budget?.ratio))}</small>
+                              <span className="tiny muted">토큰 (BYOK)</span>
+                              <strong>{tokens(totalTokens(day.usage))}<small>개</small></strong>
+                              <small>호출 {day.usage?.calls ?? 0}회 · 교사 키</small>
                             </div>
                           </div>
                           {(day.clientErrors?.top?.length ?? 0) > 0 ? (
@@ -339,7 +333,7 @@ export function AdminOps() {
                         <div><span className="tiny muted">수업</span><strong>{latestWeek.sessions?.completed ?? 0} / {latestWeek.sessions?.started ?? 0}명</strong></div>
                         <div><span className="tiny muted">AI 폴백</span><strong>{percent(latestWeek.ai?.fallbackRate)}</strong></div>
                         <div><span className="tiny muted">화면 오류</span><strong>{latestWeek.clientErrors?.total ?? 0}건</strong></div>
-                        <div><span className="tiny muted">예산</span><strong>{percent(budgetPercent(latestWeek.budget?.ratio))}</strong></div>
+                        <div><span className="tiny muted">AI 토큰</span><strong>{tokens(totalTokens(latestWeek.usage))}개</strong></div>
                       </div>
                       {(latestWeek.clientErrors?.p3?.length ?? 0) > 0 ? (
                         <p className="tiny budget-warning">P3 fingerprint {latestWeek.clientErrors?.p3?.length}개가 주간 요약에 포함됐어요.</p>
@@ -387,7 +381,7 @@ export function AdminOps() {
                   <span className="eyebrow">RUNBOOK</span>
                   <h2>장애 때 먼저 볼 것</h2>
                   <ol className="check-list check-list--tight">
-                    <li>AI 폴백·오류 → 모델·예산·게이트웨이 확인</li>
+                    <li>AI 폴백·오류 → 모델·교사 키 연결·게이트웨이 확인</li>
                     <li>App Check 실패 → 도메인·reCAPTCHA 키 확인</li>
                     <li>제출 실패 → 함수 로그·규칙 채점 폴백 확인</li>
                     <li>개인정보 의심 → 사건 즉시 비공개·교사 알림</li>

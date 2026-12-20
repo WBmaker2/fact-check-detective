@@ -15,6 +15,15 @@ import { api } from '../../lib/functions';
 import { AppError, toAppError } from '../../lib/errors';
 import { GRADE_LABEL } from '../../lib/format';
 import { timeLabel } from '../../lib/profile';
+import {
+  clearGeminiKey,
+  GEMINI_KEY_HELP_URL,
+  GEMINI_MODEL_LABEL,
+  isEmulatorMode,
+  loadGeminiKey,
+  maskGeminiKey,
+  saveGeminiKey,
+} from '../../lib/geminiKey';
 import type { ClassroomInfo, GradeBand, UsageSummaryResponse } from '../../../shared/contracts/case';
 
 interface ClassroomDoc extends ClassroomInfo {
@@ -37,6 +46,60 @@ export function TeacherSettings() {
   const [deleteCode, setDeleteCode] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<AppError | null>(null);
+  const [savedKey, setSavedKey] = useState('');
+  const [keyInput, setKeyInput] = useState('');
+  const [keyChecking, setKeyChecking] = useState(false);
+  const [keyError, setKeyError] = useState<AppError | null>(null);
+
+  useEffect(() => {
+    setSavedKey(loadGeminiKey(profile?.uid));
+  }, [profile?.uid]);
+
+  async function connectGeminiKey(event: FormEvent) {
+    event.preventDefault();
+    if (!profile) return;
+    const apiKey = keyInput.trim();
+    if (apiKey.length < 10) {
+      setKeyError(new AppError({ code: 'AI_KEY_INVALID', message: 'Gemini API 키를 다시 확인해 주세요.' }));
+      return;
+    }
+    setKeyChecking(true);
+    setKeyError(null);
+    try {
+      const result = await api.geminiKeyCheck({ apiKey });
+      saveGeminiKey(profile.uid, apiKey);
+      setSavedKey(apiKey);
+      setKeyInput('');
+      setNotice(`${result.model} 연결을 확인했어요. 이 브라우저에만 저장했어요.`);
+    } catch (caught) {
+      setKeyError(toAppError(caught));
+    } finally {
+      setKeyChecking(false);
+    }
+  }
+
+  async function recheckGeminiKey() {
+    if (!profile || !savedKey) return;
+    setKeyChecking(true);
+    setKeyError(null);
+    try {
+      const result = await api.geminiKeyCheck({ apiKey: savedKey });
+      setNotice(`${result.model} 연결이 정상이에요.`);
+    } catch (caught) {
+      setKeyError(toAppError(caught));
+    } finally {
+      setKeyChecking(false);
+    }
+  }
+
+  function disconnectGeminiKey() {
+    if (!profile) return;
+    clearGeminiKey(profile.uid);
+    setSavedKey('');
+    setKeyInput('');
+    setKeyError(null);
+    setNotice('Gemini API 키 연결을 해제했어요.');
+  }
 
   useEffect(() => {
     let active = true;
@@ -120,6 +183,14 @@ export function TeacherSettings() {
   }
 
   const joinLink = classroom ? `${window.location.origin}/join?code=${classroom.code}` : '';
+  const todayTokens =
+    (usage?.today.promptTokens ?? 0) +
+    (usage?.today.completionTokens ?? 0) +
+    (usage?.today.reasoningTokens ?? 0);
+  const monthTokens =
+    (usage?.month.promptTokens ?? 0) +
+    (usage?.month.completionTokens ?? 0) +
+    (usage?.month.reasoningTokens ?? 0);
 
   return (
     <SiteShell>
@@ -128,7 +199,7 @@ export function TeacherSettings() {
           <div>
             <span className="eyebrow">CLASS SETTINGS</span>
             <h1>학급 설정</h1>
-            <p className="muted">학급 코드, AI 사용량, 개인정보 보존 기간을 확인해요.</p>
+            <p className="muted">학급 코드, Gemini 키 연결, AI 사용량, 개인정보 보존 기간을 확인해요.</p>
           </div>
           <Link to="/teacher" className="btn btn--outline">
             <Icon name="arrow-left" width={17} height={17} /> 대시보드
@@ -187,13 +258,79 @@ export function TeacherSettings() {
             <p className="tiny muted">학년을 바꿔도 기존 사건과 학생 기록은 그대로 남아요.</p>
           </PaperCard>
 
+          <PaperCard className="settings-card ai-key-card">
+            <div className="row row--between">
+              <div>
+                <span className="eyebrow">GEMINI API · BYOK</span>
+                <h2>내 Gemini API 키</h2>
+              </div>
+              <Tag tone={savedKey ? 'teal' : 'sun'}>{savedKey ? '연결됨' : '연결 안 됨'}</Tag>
+            </div>
+            <p className="tiny muted">
+              사건 초안 생성과 AI 품질 검사에 내 Gemini API 키를 사용해요. 키는 이 브라우저에만 저장되고
+              서버에 보관되지 않습니다.
+            </p>
+            {savedKey ? (
+              <div className="ai-key-connected">
+                <div className="account-row">
+                  <span className="avatar-chip"><Icon name="key" width={18} height={18} /></span>
+                  <div>
+                    <strong className="mono">{maskGeminiKey(savedKey)}</strong>
+                    <p className="tiny muted">{GEMINI_MODEL_LABEL} · 이 브라우저에만 저장됨</p>
+                  </div>
+                </div>
+                <div className="ai-key-actions">
+                  <button type="button" className="btn btn--sm btn--outline" onClick={() => void recheckGeminiKey()} disabled={keyChecking}>
+                    <Icon name="refresh" width={15} height={15} /> {keyChecking ? '확인 중…' : '연결 확인'}
+                  </button>
+                  <button type="button" className="btn btn--sm btn--ghost" onClick={disconnectGeminiKey} disabled={keyChecking}>
+                    <Icon name="x" width={15} height={15} /> 연결 해제
+                  </button>
+                </div>
+              </div>
+            ) : null}
+            <form className="ai-key-form" onSubmit={connectGeminiKey}>
+              <label className="field" htmlFor="gemini-api-key">
+                <span>{savedKey ? '새 키로 바꾸기' : 'Gemini API 키'}</span>
+                <input
+                  id="gemini-api-key"
+                  className="input"
+                  type="password"
+                  value={keyInput}
+                  onChange={(event) => setKeyInput(event.target.value)}
+                  placeholder="AI Studio에서 발급한 API 키를 붙여넣어 주세요"
+                  maxLength={512}
+                  autoComplete="off"
+                  spellCheck={false}
+                  required
+                />
+                <span className="field__hint">입력한 키는 저장 전에 Gemini API로 한 번 확인해요.</span>
+              </label>
+              <StickerButton type="submit" variant="primary" loading={keyChecking} disabled={!keyInput.trim()} iconAfter="link">
+                {savedKey ? '새 키 연결' : '키 연결'}
+              </StickerButton>
+            </form>
+            {keyError ? <Alert requestId={keyError.requestId}>{keyError.message}</Alert> : null}
+            <div className="ai-key-help">
+              <a href={GEMINI_KEY_HELP_URL} target="_blank" rel="noreferrer">
+                <Icon name="link" width={15} height={15} /> Google AI Studio에서 Gemini API 키 발급
+              </a>
+              <p className="tiny muted">
+                사용한 만큼 각 Google 계정에 청구됩니다. 공용 기기에서는 사용 후 연결을 해제해 주세요.
+              </p>
+              {isEmulatorMode() ? (
+                <p className="tiny muted">개발 에뮬레이터에서는 실제 키 없이 모의 AI로 동작해요.</p>
+              ) : null}
+            </div>
+          </PaperCard>
+
           <PaperCard className="settings-card">
             <div className="row row--between">
               <div>
                 <span className="eyebrow">AI USAGE</span>
                 <h2>AI 사용량</h2>
               </div>
-              <Tag tone="teal">서버 프록시</Tag>
+              <Tag tone="teal">BYOK · 내 키</Tag>
             </div>
             <div className="usage-grid">
               <div className="usage-cell">
@@ -206,22 +343,12 @@ export function TeacherSettings() {
               </div>
               <div className="usage-cell">
                 <span className="tiny muted">오늘 토큰</span>
-                <strong>{(usage?.today.promptTokens ?? 0) + (usage?.today.completionTokens ?? 0)}<small>개</small></strong>
+                <strong>{todayTokens.toLocaleString('ko-KR')}<small>개</small></strong>
               </div>
               <div className="usage-cell">
-                <span className="tiny muted">이번 달 비용</span>
-                <strong>${(usage?.month.costUsd ?? 0).toFixed(2)}</strong>
+                <span className="tiny muted">이번 달 토큰</span>
+                <strong>{monthTokens.toLocaleString('ko-KR')}<small>개</small></strong>
               </div>
-            </div>
-            <div className="budget-row">
-              <div className="row row--between">
-                <span className="tiny muted">월 예산</span>
-                <span className="tiny"><strong>${(usage?.budget.usedUsd ?? 0).toFixed(2)}</strong> / ${(usage?.budget.limitUsd ?? 40).toFixed(0)}</span>
-              </div>
-              <div className={`budget-track${(usage?.budget.ratio ?? 0) >= 0.8 ? ' is-warning' : ''}`}>
-                <span style={{ width: `${Math.round((usage?.budget.ratio ?? 0) * 100)}%` }} />
-              </div>
-              {(usage?.budget.ratio ?? 0) >= 0.8 ? <p className="tiny budget-warning">예산의 80%를 넘었어요. 이번 달 AI 사용량을 확인해 주세요.</p> : null}
             </div>
             <div className="ai-health">
               <div className="row row--between">
@@ -255,8 +382,7 @@ export function TeacherSettings() {
               <p className="tiny budget-warning">정리 작업이 36시간 넘게 실행되지 않았어요. 운영 담당자에게 알려 주세요.</p>
             ) : null}
             <p className="tiny muted">
-              AI 키는 브라우저에 없고 서버에서만 관리돼요.
-              사용량은 교사·학생별 하루 한도로 제한됩니다.
+              사용량은 내 Gemini API 키로 발생한 호출·토큰만 집계해요. 비용은 각 Google 계정에 청구됩니다.
             </p>
           </PaperCard>
 
@@ -268,6 +394,7 @@ export function TeacherSettings() {
               <li><Icon name="check" width={18} height={18} /> 수사 기록 기본 30일 보존</li>
               <li><Icon name="check" width={18} height={18} /> AI 프롬프트에 실명을 넣지 않음</li>
               <li><Icon name="check" width={18} height={18} /> 로그에 판정 원문을 남기지 않음</li>
+              <li><Icon name="check" width={18} height={18} /> Gemini API 키는 이 브라우저에만 저장</li>
             </ul>
             <Link to="/privacy" className="btn btn--sm btn--outline" target="_blank" rel="noreferrer">
               개인정보 안내 보기

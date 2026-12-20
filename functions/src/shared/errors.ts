@@ -9,6 +9,8 @@ const DEFAULT_MESSAGE: Record<AppErrorCode, string> = {
   AI_UNAVAILABLE: '수사대가 잠깐 쉬고 있어요. 잠시 뒤 다시 시도해 주세요.',
   AI_EMPTY: '사건 파일을 정리하다가 놓쳤어요. 다시 시도해 주세요.',
   AI_INVALID_JSON: '사건 파일 형식이 맞지 않아요. 다시 생성해 주세요.',
+  AI_KEY_MISSING: '먼저 설정에서 Gemini API 키를 연결해 주세요.',
+  AI_KEY_INVALID: 'Gemini API 키가 올바르지 않아요. 설정에서 다시 확인해 주세요.',
   CASE_NOT_FOUND: '사건 파일을 찾을 수 없어요.',
   CASE_NOT_READY: '아직 공개되지 않은 사건이에요.',
   CLASS_NOT_FOUND: '학급 코드를 다시 확인해 주세요.',
@@ -29,11 +31,11 @@ export function appError(code: AppErrorCode, message?: string, requestId?: strin
       ? 'unauthenticated'
       : code === 'FORBIDDEN' || code === 'NOT_ALLOWLISTED' || code === 'SESSION_CLOSED'
         ? 'permission-denied'
-        : code === 'INVALID_INPUT' || code === 'INVALID_NICKNAME'
+        : code === 'INVALID_INPUT' || code === 'INVALID_NICKNAME' || code === 'AI_KEY_INVALID'
           ? 'invalid-argument'
           : code === 'CLASS_NOT_FOUND' || code === 'CASE_NOT_FOUND'
             ? 'not-found'
-            : code === 'CASE_NOT_READY'
+            : code === 'CASE_NOT_READY' || code === 'AI_KEY_MISSING'
               ? 'failed-precondition'
               : code === 'QUOTA_EXCEEDED' || code === 'CLASS_FULL'
                 ? 'resource-exhausted'

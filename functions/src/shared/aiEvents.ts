@@ -26,7 +26,7 @@ export async function recordAiEvent(input: AiEventInput): Promise<void> {
       outcome: input.outcome,
       code: input.code ?? null,
       durationMs: input.durationMs ?? null,
-      model: input.model ?? process.env.OPENCODE_MODEL ?? 'deepseek-v4.1-flash',
+      model: input.model ?? process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite',
       createdAt: FieldValue.serverTimestamp(),
       expiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
     });
