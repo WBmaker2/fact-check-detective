@@ -26,6 +26,8 @@ import type {
   CaseSubmitResponse,
   GeminiKeyCheckRequest,
   GeminiKeyCheckResponse,
+  GeminiKeySignInRequest,
+  GeminiKeySignInResponse,
   ClassroomCreateRequest,
   ClassroomCreateResponse,
   ClassroomUpdateRequest,
@@ -39,18 +41,8 @@ import type {
   JoinClassResponse,
   RejoinWithCodeRequest,
   RejoinWithCodeResponse,
-  TeacherSignInResponse,
   UsageSummaryResponse,
 } from '../../shared/contracts/case';
-import type {
-  AdminTeacherCreateRequest,
-  AdminTeacherCreateResponse,
-  AdminTeacherDeleteRequest,
-  AdminTeacherDeleteResponse,
-  AdminTeacherListResponse,
-  AdminTeacherUpdateRequest,
-  AdminTeacherUpdateResponse,
-} from '../../shared/contracts/admin';
 
 async function call<Request, Response>(name: string, data: Request, timeout: number): Promise<Response> {
   await ensureAppCheckToken();
@@ -69,8 +61,6 @@ export const api = {
     call<Record<string, never>, IssueRejoinCodeResponse>('fcdIssueRejoinCode', {}, 20_000),
   rejoinWithCode: (data: RejoinWithCodeRequest) =>
     call<RejoinWithCodeRequest, RejoinWithCodeResponse>('fcdRejoinWithCode', data, 20_000),
-  teacherSignIn: () =>
-    call<Record<string, never>, TeacherSignInResponse>('fcdTeacherSignIn', {}, 20_000),
   classroomCreate: (data: ClassroomCreateRequest) =>
     call<ClassroomCreateRequest, ClassroomCreateResponse>('fcdClassroomCreate', data, 30_000),
   classroomUpdate: (data: ClassroomUpdateRequest) =>
@@ -105,12 +95,6 @@ export const api = {
     call<Record<string, never>, UsageSummaryResponse>('fcdUsageSummary', {}, 20_000),
   geminiKeyCheck: (data: GeminiKeyCheckRequest) =>
     call<GeminiKeyCheckRequest, GeminiKeyCheckResponse>('fcdGeminiKeyCheck', data, 30_000),
-  adminTeacherList: () =>
-    call<Record<string, never>, AdminTeacherListResponse>('fcdAdminTeacherList', {}, 20_000),
-  adminTeacherCreate: (data: AdminTeacherCreateRequest) =>
-    call<AdminTeacherCreateRequest, AdminTeacherCreateResponse>('fcdAdminTeacherCreate', data, 20_000),
-  adminTeacherUpdate: (data: AdminTeacherUpdateRequest) =>
-    call<AdminTeacherUpdateRequest, AdminTeacherUpdateResponse>('fcdAdminTeacherUpdate', data, 20_000),
-  adminTeacherDelete: (data: AdminTeacherDeleteRequest) =>
-    call<AdminTeacherDeleteRequest, AdminTeacherDeleteResponse>('fcdAdminTeacherDelete', data, 20_000),
+  geminiKeySignIn: (data: GeminiKeySignInRequest) =>
+    call<GeminiKeySignInRequest, GeminiKeySignInResponse>('fcdGeminiKeySignIn', data, 30_000),
 };

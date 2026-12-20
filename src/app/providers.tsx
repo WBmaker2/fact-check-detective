@@ -20,6 +20,20 @@ async function loadProfile(uid: string): Promise<AppProfile | null> {
   return profileFromData(uid, snap.data() as Record<string, unknown>);
 }
 
+/** 로그인 직후 Auth 토큰이 Firestore에 반영되기 전에 읽으면 권한 오류가 날 수 있어 잠깐 재시도한다. */
+async function loadProfileWithRetry(uid: string): Promise<AppProfile | null> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    try {
+      return await loadProfile(uid);
+    } catch (error) {
+      lastError = error;
+      await new Promise((resolve) => setTimeout(resolve, 120 * (attempt + 1)));
+    }
+  }
+  throw lastError;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<AppProfile | null>(null);
@@ -36,7 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       try {
-        const nextProfile = await loadProfile(nextUser.uid);
+        const nextProfile = await loadProfileWithRetry(nextUser.uid);
         if (active) setProfile(nextProfile);
       } catch {
         if (active) setProfile(null);
@@ -56,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null);
       return;
     }
-    const nextProfile = await loadProfile(current.uid);
+    const nextProfile = await loadProfileWithRetry(current.uid);
     setProfile(nextProfile);
     setUser(current);
   }, []);

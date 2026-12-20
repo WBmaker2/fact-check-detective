@@ -90,6 +90,7 @@ try {
   await Promise.all([
     waitFor('http://127.0.0.1:8080', 150_000),
     waitFor('http://127.0.0.1:9099', 150_000),
+    waitFor('http://127.0.0.1:5001', 150_000),
     waitFor(`http://localhost:${PORT}`, 90_000),
   ]);
 

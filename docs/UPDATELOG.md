@@ -11,6 +11,15 @@
 - BYOK Gemini 전환을 dev와 운영에 배포했습니다. 기존 서버 AI 키를 참조하던 AI 함수 3개는 새 BYOK 함수로 재생성해 서버 키 연결을 완전히 끊었습니다.
   - dev: https://teaching-lab-factcheck-dev.web.app/
   - 운영: https://teaching-lab-factcheck.web.app/
+- Google 로그인을 완전히 제거하고, 로그인 화면에 **제미나이 API key 입력** 버튼을 추가했습니다.
+- 버튼을 누르면 오버레이 팝업이 열려 Gemini API 키 입력 방법을 안내하고, AI Studio API 키 발급 페이지로 바로 이동하는 링크를 제공합니다.
+- 입력한 Gemini 키로 교사 계정을 만들고, 같은 키로 다시 로그인하면 같은 학급과 사건을 이어갈 수 있습니다.
+- 관리자 페이지·교사 허용 목록·Google 로그인 관련 화면과 기능을 제거했습니다. 기존 Google 계정으로 만든 학급은 새 Gemini 키 계정으로 자동 연결되지 않습니다.
+- OpenCode 관련 남은 참조를 프로젝트 설정과 문서에서 모두 정리했습니다.
+- Gemini 키 로그인·관리자 화면 제거를 dev와 운영에 배포했습니다. 관리자·기존 Google 로그인 함수는 삭제하고 새 `fcdGeminiKeySignIn` 함수를 배포했습니다.
+- 에뮬레이터 E2E 5개(키 로그인·같은 키 재로그인·파일 업로드·파일 나누기·5명 학생 리허설)와 단위 테스트 58개, TypeScript 검사, Functions typecheck, 빌드가 통과했습니다.
+  - dev: https://teaching-lab-factcheck-dev.web.app/
+  - 운영: https://teaching-lab-factcheck.web.app/
 
 ## 2026-12-02
 
@@ -81,7 +90,7 @@
 - 4학년 학급을 만들어 기본 사건 2개가 보이고, 오류 유형이 4가지로 제한되는 것을 확인했습니다.
 - 점수 계산, 인용문 검사, 기본 사건 근거 검증, 등급 하한 단위 테스트 21개가 통과했습니다.
 - 에뮬레이터에서 학생 입장 → 주장 표시 → 자료 인용 → 힌트 → 제출 → 보고서, 교사 로그인 → 사건 생성 → 공개 → 학생 기록 확인, 기록 삭제를 점검했습니다.
-- Functions 코드베이스 factcheck의 dev 배포를 드라이런으로 확인했습니다. 기존 티칭 랩 함수를 건드리지 않고, OPENCODE_API_KEY 시크릿을 사용할 수 있는 구성입니다.
+- Functions 코드베이스 factcheck의 dev 배포를 드라이런으로 확인했습니다. 기존 티칭 랩 함수를 건드리지 않고, 기존 서버 AI 키 연결을 사용할 수 있는 구성이었습니다. (2026-12-20 해당 연결은 제거됨)
 - 실제 AI 호출에서 추론 토큰이 출력 토큰을 모두 잠식해 빈 응답이 나오는 문제를 확인했습니다. 사건 생성·품질 검수·학생 평가를 `reasoning_effort: none`으로 조정해 정상 JSON이 나오도록 했습니다.
 - dev Firebase에 factcheck 데이터베이스와 teaching-lab-factcheck-dev Hosting 사이트를 만들고, Firebase Auth 승인 도메인과 reCAPTCHA Enterprise 도메인을 등록했습니다.
 - dev 배포 주소에서 교사 Google 로그인, 학급 생성, 학생 입장, 근거 인용, 제출, AI 코치 보고서까지 확인했습니다.

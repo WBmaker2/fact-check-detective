@@ -33,7 +33,7 @@
 | `fcdOpsAlertScan` | 15분마다 | AI 폴백·클라이언트 오류·정리 지연을 확인하고 로그/Slack 알림 |
 
 > `fcdOpsDaily`는 자정 직후가 아니라 04:10에 전날 데이터를 정리합니다. 날짜 문서는 `Asia/Seoul` 기준입니다. 같은 날짜 문서를 다시 실행하면 최신 값으로 덮어씁니다.
-> 계획 문서의 `fcSystem/opsDaily/{YYYY-MM-DD}` 표기는 Firestore 경로 규칙상 그대로 쓸 수 없어, 실제 구현은 최상위 `fcOpsDaily/{YYYY-MM-DD}`와 `fcOpsAlerts/{key}`를 사용합니다. 둘 다 관리자만 읽을 수 있습니다.
+> 계획 문서의 `fcSystem/opsDaily/{YYYY-MM-DD}` 표기는 Firestore 경로 규칙상 그대로 쓸 수 없어, 실제 구현은 최상위 `fcOpsDaily/{YYYY-MM-DD}`와 `fcOpsAlerts/{key}`를 사용합니다. 둘 다 클라이언트에서 읽을 수 없고 Functions·운영 CLI만 읽습니다.
 
 ### 운영자 CLI
 
@@ -46,18 +46,13 @@ npm run ops:report -- --project teaching-lab-wbmaker2 --days 7
 - `GCLOUD_PROJECT` 대신 `--project`를 쓰는 것을 권장합니다.
 - `factcheck` 데이터베이스를 읽습니다. 다른 DB를 쓰면 `FIRESTORE_DATABASE_ID`를 지정하세요.
 
-### 관리자 화면
+### 교사 로그인 (Google 로그인·관리자 화면 제거)
 
-최고 관리자(마스터) 계정은 `ketarou85@gmail.com`입니다. 관리자로 로그인하면 상단 메뉴에 **교사 관리**와 **운영**이 생깁니다.
-
-- `/admin/teachers`: 교사 Google 계정 허용 목록 조회·등록·수정·삭제
-  - 이메일, 메모(이름·학교), 사용 상태를 관리합니다.
-  - 사용 중지·삭제 시 해당 교사의 프로필도 비활성화되어 화면 접근이 막힙니다.
-  - 기존 학급·사건·학생 수사 기록은 삭제되지 않습니다.
-  - 최고 관리자·추가 관리자 계정은 이 화면에서 수정·삭제할 수 없습니다.
-- `/admin/ops`: 최근 7일 `fcOpsDaily` 요약, 최근 4주 `fcOpsWeekly`, 최근 알림 `fcOpsAlerts`, 하루 50건을 넘은 P3 fingerprint, Cloud Monitoring·Cloud Logging·런북 링크
-
-교사 허용 목록 변경은 서버 함수만 수행하고 `fcAuditLogs`에 감사 기록을 남깁니다. 화면에는 학생 이름·판정 원문·개별 점수를 표시하지 않습니다. Firestore 규칙상 관리자만 읽을 수 있고, 교사·학생은 접근할 수 없습니다. 교사 화면에는 학급 단위 요약만 보입니다.
+- 로그인 화면의 **제미나이 API key 입력** 버튼을 누르면 오버레이 팝업이 열립니다.
+- 팝업에서 Gemini API 키 입력 방법을 안내하고, AI Studio API 키 발급 페이지로 이동하는 링크를 제공합니다.
+- 입력한 키를 Gemini API로 확인한 뒤 교사 계정을 만들고, 같은 키를 다시 입력하면 같은 학급을 이어갈 수 있습니다.
+- Google 로그인, 관리자 페이지(`/admin/*`), 교사 허용 목록은 제거했습니다.
+- 운영 요약은 `npm run ops:report` CLI와 Cloud Monitoring·Cloud Logging으로 확인합니다.
 
 ---
 
@@ -71,7 +66,6 @@ npm run ops:report -- --project teaching-lab-wbmaker2 --days 7
 | P1 App Check | `projects/teaching-lab-wbmaker2/alertPolicies/15966073588705759036` | 15분 INVALID 비율 > 20% |
 | 업타임 체크 | `FactCheck Hosting prod` (`factcheck-hosting-prod-7oVp3AeDwAw`) | 5분 간격, 3개 리전 |
 | 알림 채널 | `FactCheck Ops Email` → `ketarou85@gmail.com` | 세 P1 정책에 연결됨 |
-| 관리자 화면 | `/admin/teachers` (교사 계정), `/admin/ops` (운영) | 교사 허용 목록 CRUD, 최근 7일 일일·주간 요약, P3, 알림 이력 |
 | 설정 원본 | `ops/cloud-monitoring/dashboard.json`, `ops/cloud-monitoring/policies/*.json` | 재적용·검토용 |
 
 - Firebase Hosting은 Cloud Monitoring에 5xx 비율 지표를 제공하지 않습니다. 그래서 계획의 “Hosting 5xx 2%” 대신 **운영 URL 업타임 체크**를 P1로 두었습니다. 대시보드의 Hosting 차트는 제공되는 전송량·저장공간 지표입니다.
@@ -312,9 +306,8 @@ gcloud firestore export gs://YOUR-OPS-BACKUP-BUCKET/factcheck/$(date +%F) \
 
 ## 8. 보안·감사
 
-- 주 1회 `fcAuditLogs` 확인: 학급 삭제, 사건 수정, 교사 허용 목록 변경
-- 교사 허용 목록 변경은 관리자만
-- Gemini API 키는 교사 브라우저에만 저장하며 서버·Firestore·로그에 남기지 않습니다.
+- 주 1회 `fcAuditLogs` 확인: 학급 삭제, 사건 수정 기록
+- Gemini API 키는 교사 브라우저에만 저장하며 서버·Firestore·로그에 원문을 남기지 않습니다.
 - `fcClientErrors`에 이메일·전화번호·주민등록번호가 들어가지 않았는지 월 1회 표본 확인
 - AI 프롬프트 원문과 학생 판정 원문은 로그에 남기지 않습니다.
 - PDF·DOCX·HWP·HWPX 원본은 서버에 저장하지 않습니다. 원본 보관 요구가 생기면 별도 버킷·별도 규칙·보존 정책을 먼저 설계합니다.
@@ -325,7 +318,6 @@ gcloud firestore export gs://YOUR-OPS-BACKUP-BUCKET/factcheck/$(date +%F) \
 
 매일 아래를 확인합니다.
 
-- [ ] `/admin/ops`에서 전일 요약과 주간 요약 확인
 - [ ] `npm run ops:report -- --days 2`로 전일 요약 확인
 - [ ] `npm run pilot:report -- --code <학급코드> --days 2`로 파일럿 성공 기준 확인
 - [ ] 완료율·평균 소요 시간이 40분 안에 있는지
@@ -345,10 +337,11 @@ gcloud firestore export gs://YOUR-OPS-BACKUP-BUCKET/factcheck/$(date +%F) \
 - [ ] `fcdOpsDaily`, `fcdOpsWeekly`, `fcdOpsAlertScan`이 배포 목록에 있는지
 - [ ] `fcOpsDaily` 문서가 생성되는지 (다음 04:10 이후)
 - [ ] `fcOpsWeekly` 문서가 생성되는지 (다음 월요일 04:20 이후)
-- [ ] `/admin/teachers`에서 교사 계정 등록·수정·삭제가 되는지
-- [ ] `/admin/teachers`와 `/admin/ops`에 관리자만 접근되고, 교사·학생은 차단되는지
+- [ ] 로그인 화면 **제미나이 API key 입력** 버튼 → 오버레이 팝업 → AI Studio 링크가 열리는지
+- [ ] Gemini 키 입력으로 교사 계정이 만들어지고, 같은 키로 다시 로그인하면 같은 학급으로 이어지는지
+- [ ] Google 로그인 버튼과 `/admin/*` 관리자 페이지가 없는지
 - [ ] `fcdOpsAlertScan` 로그에 `OPS_ALERT` 테스트가 남는지
-- [ ] P3 fingerprint가 하루 50건 초과 시 `fcdOpsDaily` 로그·관리자 화면에 표시되는지
+- [ ] P3 fingerprint가 하루 50건 초과 시 `fcdOpsDaily` 로그에 표시되는지
 - [ ] Slack 웹훅이 설정됐다면 테스트 메시지 도착
 - [ ] Cloud Monitoring 대시보드에 Functions·Hosting·Firestore·App Check 지표
 - [x] P1 알림 정책 테스트 알림 (2026-12-01 incident 발생·CLOSED)

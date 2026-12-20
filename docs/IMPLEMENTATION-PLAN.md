@@ -43,7 +43,7 @@
 | Firestore | 별도 데이터베이스 `factcheck` | 규칙·인덱스 배포가 티칭 랩 기본 DB를 건드리지 않음 |
 | Functions | 코드베이스 `factcheck`, 함수 이름 `fcd*` | 기존 `joinClass` 등과 이름 충돌 방지 |
 | 교사 허용 목록 | 기존 `teacherAllowlist` 재사용 + `fcTeacherAllowlist` 보조 | 이미 승인된 교사가 바로 사용 |
-| AI 키 | 기존 `OPENCODE_API_KEY` 시크릿 재사용 | 같은 프로젝트의 Secret Manager |
+| AI 키 | 당시 서버 AI 키 시크릿 재사용 (2026-12-20 제거) | 같은 프로젝트의 Secret Manager |
 | App Check | 같은 프로젝트의 reCAPTCHA Enterprise 키 | 새 호스팅 도메인을 키에 추가해야 함 |
 
 **중요:** 기본 Firestore 데이터베이스에 규칙을 배포하지 않는다. `firebase.json`의 Firestore 대상은 `factcheck` 데이터베이스만 가리킨다. 이렇게 해야 `firebase deploy --only firestore`가 티칭 랩 규칙을 덮어쓰지 않는다.
@@ -229,7 +229,7 @@ fcTeacherAllowlist/{email}           ← 보조 허용 목록 (선택)
 
 - 모든 함수는 `asia-northeast3`.
 - 함수 이름 앞에 `fcd`를 붙여 기존 프로젝트 함수와 충돌하지 않게 한다.
-- AI 함수만 `OPENCODE_API_KEY` 시크릿을 선언한다.
+- AI 함수만 서버 AI 키 시크릿을 선언했다. (2026-12-20 제거)
 
 ### 5.1 채점 원칙
 
@@ -252,11 +252,11 @@ total = 0.35 recall + 0.20 precision + 0.20 evidence + 0.15 reasoning + 0.10 cla
 ## 6. AI 계층
 
 ```
-브라우저 → Firebase Functions → OpenCode API → DeepSeek V4.1 Flash
+브라우저 → Firebase Functions → Gemini API → Gemini 3.5 Flash-Lite (2026-12-20 전환)
 ```
 
-- `OPENCODE_API_KEY`는 Secret Manager에만 둔다.
-- `OPENCODE_MOCK=1`이거나 키가 없으면 목 AI가 기본 사건을 돌려준다.
+- 서버 AI 키 시크릿은 더 이상 쓰지 않는다.
+- 에뮬레이터에서는 목 AI가 기본 사건을 돌려준다.
 - `caseGenerate`: 기사·자료·답안 키 초안 → 서버가 모든 인용문이 자료에 있는지 검사 → 저장.
 - `caseQuality`: 근거 충실성·모호성·안전·학년 수준을 검사. 승인은 교사가 한다.
 - `caseSubmit`: AI 관련성·설명 평가를 시도하고, 실패하면 규칙 채점으로 폴백.
@@ -340,7 +340,7 @@ total = 0.35 recall + 0.20 precision + 0.20 evidence + 0.15 reasoning + 0.10 cla
 
 - [ ] dev Firebase에 `factcheck` 데이터베이스 생성
 - [ ] dev Hosting 사이트 생성
-- [ ] `OPENCODE_API_KEY` 시크릿 확인 (기존 프로젝트 시크릿 재사용)
+- [x] 기존 서버 AI 키 연결 제거 (2026-12-20)
 - [ ] 새 호스팅 도메인을 Firebase Auth 승인 도메인과 reCAPTCHA Enterprise 키에 추가
 - [ ] Firestore 규칙·인덱스 배포 (factcheck DB만)
 - [ ] Functions 코드베이스 `factcheck` 배포

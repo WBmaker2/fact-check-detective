@@ -11,10 +11,6 @@ export const FIRESTORE_DATABASE_ID = process.env.FIRESTORE_DATABASE_ID ?? 'factc
 /** 팩트체크 수사대 전용 데이터베이스. */
 export const db = getFirestore(getApps()[0], FIRESTORE_DATABASE_ID);
 
-/** 티칭 랩의 기본 데이터베이스. 교사 허용 목록을 재사용할 때만 읽는다. */
-export const legacyDb =
-  FIRESTORE_DATABASE_ID === '(default)' ? db : getFirestore(getApps()[0]);
-
 export const auth = getAuth();
 
 export function toIso(value: unknown): string | null {

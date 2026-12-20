@@ -31,19 +31,6 @@ export function RequireStudent({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-export function RequireAdmin({ children }: { children: ReactNode }) {
-  const { user, profile, loading } = useAuth();
-  const location = useLocation();
-  const probing = useProfileProbe(Boolean(user && !profile && !loading));
-
-  if (loading || probing) return <LoadingScreen label="운영 기록을 열고 있어요" />;
-  if (!user || !profile) return <Navigate to="/login" state={{ from: location.pathname }} replace />;
-  if (profile.role !== 'admin') {
-    return <Navigate to={profile.role === 'student' ? '/student' : '/teacher'} replace />;
-  }
-  return <>{children}</>;
-}
-
 export function RequireTeacher({ children }: { children: ReactNode }) {
   const { user, profile, loading, signOutUser } = useAuth();
   const location = useLocation();
@@ -58,7 +45,7 @@ export function RequireTeacher({ children }: { children: ReactNode }) {
       <div className="center-screen">
         <div className="stack center-text" style={{ maxWidth: 460, alignItems: 'center' }}>
           <h1>선생님 이용이 중지되었어요</h1>
-          <p className="muted">관리자에게 다시 허용을 요청해 주세요. 기존 학급과 사건은 그대로 남아 있어요.</p>
+          <p className="muted">다른 Gemini API 키로 다시 시작해 주세요. 기존 학급과 사건은 그대로 남아 있어요.</p>
           <button type="button" className="btn btn--primary" onClick={() => void signOutUser()}>
             로그아웃
           </button>

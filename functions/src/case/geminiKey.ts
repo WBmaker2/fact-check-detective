@@ -6,6 +6,7 @@ import { BASE_OPTIONS } from '../shared/options';
 import { geminiKeyCheckSchema, parseInput } from '../shared/validate';
 import { failCallable } from '../shared/callable';
 import { verifyGeminiKey } from '../ai/gemini';
+import { geminiKeyHash, linkTeacherKey } from '../shared/teacherKeys';
 import type {
   GeminiKeyCheckRequest,
   GeminiKeyCheckResponse,
@@ -20,9 +21,11 @@ export const fcdGeminiKeyCheck = onCall(
     const uid = request.auth?.uid;
 
     try {
-      await requireTeacher(uid);
+      const profile = await requireTeacher(uid);
       const input = parseInput(geminiKeyCheckSchema, request.data) as GeminiKeyCheckRequest;
-      const model = await verifyGeminiKey(input.apiKey.trim(), requestId);
+      const apiKey = input.apiKey.trim();
+      const model = await verifyGeminiKey(apiKey, requestId);
+      await linkTeacherKey(geminiKeyHash(apiKey), profile.uid, requestId);
       logEvent({
         fn: 'fcdGeminiKeyCheck',
         requestId,

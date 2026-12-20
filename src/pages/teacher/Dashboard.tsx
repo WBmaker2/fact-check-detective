@@ -207,9 +207,6 @@ export function TeacherDashboard() {
                 우리 반 수사대 만들기
               </StickerButton>
             </form>
-            <p className="tiny muted" style={{ marginTop: 14 }}>
-              교사 허용 목록은 티칭 랩과 같은 Firebase 프로젝트의 목록을 사용해요.
-            </p>
           </PaperCard>
         </div>
       </SiteShell>

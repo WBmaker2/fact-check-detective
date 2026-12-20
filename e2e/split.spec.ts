@@ -1,12 +1,11 @@
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
+import { signInTeacherWithKey } from './helpers';
 
 const fixture = (name: string) => path.join(process.cwd(), 'src', 'lib', '__fixtures__', name);
 
 test('교사가 한 파일을 여러 자료 카드로 나눈다', async ({ page }) => {
-  await page.goto('/login');
-  await page.getByRole('button', { name: '개발용 교사 로그인 (에뮬레이터)' }).click();
-  await expect(page).toHaveURL(/\/teacher$/);
+  await signInTeacherWithKey(page);
 
   await page.getByRole('link', { name: /사건 만들기/ }).first().click();
   await expect(page).toHaveURL(/\/teacher\/cases\/new$/);

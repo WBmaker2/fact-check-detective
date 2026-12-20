@@ -352,17 +352,6 @@ export interface RejoinWithCodeResponse {
   classroom: ClassroomInfo;
 }
 
-export interface TeacherSignInResponse {
-  profile: {
-    uid: string;
-    email: string;
-    displayName: string;
-    role: 'teacher' | 'admin';
-    classroomId: string | null;
-    classroomName: string | null;
-  };
-}
-
 export interface ClassroomCreateRequest {
   name: string;
   grade: GradeBand;
@@ -481,6 +470,16 @@ export interface GeminiKeyCheckRequest {
 
 export interface GeminiKeyCheckResponse {
   ok: boolean;
+  model: string;
+}
+
+export interface GeminiKeySignInRequest {
+  apiKey: string;
+}
+
+export interface GeminiKeySignInResponse {
+  token: string;
+  uid: string;
   model: string;
 }
 

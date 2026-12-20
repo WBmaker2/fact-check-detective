@@ -1535,6 +1535,64 @@ svg {
   margin-top: 6px;
 }
 
+.gemini-login-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gemini-login-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gemini-login-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.gemini-login-steps li > span {
+  display: grid;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--sun);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.gemini-issuer-link {
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.gemini-login-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+}
+
+.gemini-login-note svg {
+  margin-top: 2px;
+  color: var(--teal-deep);
+}
+
 .join-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, 0.72fr);
@@ -3797,6 +3855,10 @@ svg {
   align-items: center;
   gap: 9px;
   margin-top: 14px;
+}
+
+.ai-key-account-note {
+  margin-top: 6px;
 }
 
 .ai-key-card .row--between {

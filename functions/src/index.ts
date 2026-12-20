@@ -1,5 +1,4 @@
 import { fcdJoinClass } from './classroom/join';
-import { fcdTeacherSignIn } from './classroom/teacher';
 import { fcdClassroomCreate } from './classroom/create';
 import { fcdClassroomUpdate } from './classroom/update';
 import { fcdDeleteClassroom } from './classroom/delete';
@@ -22,16 +21,10 @@ import { fcdOpsWeekly } from './ops/weekly';
 import { fcdOpsAlertScan } from './ops/alerts';
 import { fcdLogClientError } from './shared/clientError';
 import { fcdGeminiKeyCheck } from './case/geminiKey';
-import {
-  fcdAdminTeacherCreate,
-  fcdAdminTeacherDelete,
-  fcdAdminTeacherList,
-  fcdAdminTeacherUpdate,
-} from './admin/teachers';
+import { fcdGeminiKeySignIn } from './auth/teacherKey';
 
 export {
   fcdJoinClass,
-  fcdTeacherSignIn,
   fcdClassroomCreate,
   fcdClassroomUpdate,
   fcdDeleteClassroom,
@@ -55,8 +48,5 @@ export {
   fcdOpsAlertScan,
   fcdLogClientError,
   fcdGeminiKeyCheck,
-  fcdAdminTeacherList,
-  fcdAdminTeacherCreate,
-  fcdAdminTeacherUpdate,
-  fcdAdminTeacherDelete,
+  fcdGeminiKeySignIn,
 };

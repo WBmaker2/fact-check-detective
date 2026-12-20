@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { GoogleAuthProvider, signInWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
+import { signInWithCustomToken } from 'firebase/auth';
 import { SiteShell } from '../components/layout/SiteShell';
 import { Alert } from '../components/ui/Alert';
 import { Icon } from '../components/ui/Icon';
+import { Modal } from '../components/ui/Modal';
 import { PaperCard } from '../components/ui/PaperCard';
 import { StickerButton } from '../components/ui/StickerButton';
 import { Tag } from '../components/ui/Tag';
@@ -11,121 +12,59 @@ import { useAuth } from '../app/providers';
 import { auth } from '../lib/firebase';
 import { api } from '../lib/functions';
 import { AppError, toAppError } from '../lib/errors';
-
-function GoogleMark() {
-  return (
-    <svg className="google-mark" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1A12 12 0 0 0 12 24Z"
-      />
-      <path fill="#FBBC05" d="M5.4 14.4a7.2 7.2 0 0 1 0-4.6V6.7H1.4a12 12 0 0 0 0 10.8l4-3.1Z" />
-      <path
-        fill="#EA4335"
-        d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A11.5 11.5 0 0 0 12 0 12 12 0 0 0 1.4 6.7l4 3.1C6.3 6.9 8.9 4.8 12 4.8Z"
-      />
-    </svg>
-  );
-}
+import {
+  GEMINI_KEY_HELP_URL,
+  GEMINI_MODEL_LABEL,
+  saveGeminiKey,
+} from '../lib/geminiKey';
 
 export function Login() {
-  const { user, profile, loading, refreshProfile, signOutUser } = useAuth();
+  const { profile, loading, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
 
+  const [modalOpen, setModalOpen] = useState(false);
+  const [apiKey, setApiKey] = useState('');
   const [working, setWorking] = useState(false);
-  const [devWorking, setDevWorking] = useState(false);
-  const [devAdminWorking, setDevAdminWorking] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
-  const [notice, setNotice] = useState('');
-  const showDevLogin = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS === '1';
-  const showDevAdminLogin = showDevLogin && Boolean(import.meta.env.VITE_DEV_ADMIN_EMAIL);
 
   useEffect(() => {
-    if (!loading && profile && (profile.role === 'teacher' || profile.role === 'admin') && profile.active !== false) {
-      navigate(from || (profile.role === 'admin' ? '/admin/teachers' : '/teacher'), { replace: true });
+    if (!loading && profile && profile.role === 'teacher' && profile.active !== false) {
+      navigate(from || '/teacher', { replace: true });
     }
   }, [loading, profile, navigate, from]);
 
-  async function handleGoogleLogin() {
+  function openKeyModal() {
+    setApiKey('');
     setError(null);
-    setNotice('');
+    setModalOpen(true);
+  }
+
+  async function handleGeminiSignIn(event: FormEvent) {
+    event.preventDefault();
+    const key = apiKey.trim();
+    if (key.length < 10) {
+      setError(new AppError({ code: 'AI_KEY_INVALID', message: '제미나이 API 키를 다시 확인해 주세요.' }));
+      return;
+    }
     setWorking(true);
+    setError(null);
     try {
-      if (auth.currentUser?.isAnonymous) await signOutUser();
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: 'select_account' });
-      await signInWithPopup(auth, provider);
-      const result = await api.teacherSignIn();
+      const result = await api.geminiKeySignIn({ apiKey: key });
+      await signInWithCustomToken(auth, result.token);
+      saveGeminiKey(result.uid, key);
       await refreshProfile();
-      navigate(from || (result.profile.role === 'admin' ? '/admin/teachers' : '/teacher'), { replace: true });
+      setModalOpen(false);
+      setApiKey('');
+      navigate(from || '/teacher', { replace: true });
     } catch (caught) {
-      const code = (caught as { code?: string })?.code;
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        setNotice('로그인 창을 닫았어요. 다시 시도해 주세요.');
-      } else if (code === 'auth/popup-blocked') {
-        setNotice('브라우저가 로그인 창을 막았어요. 팝업을 허용해 주세요.');
-      } else if (code === 'auth/operation-not-allowed') {
-        setNotice('Google 로그인이 아직 켜지지 않았어요. Firebase Console에서 Google 로그인을 사용 설정해 주세요.');
-      } else if (code === 'auth/unauthorized-domain') {
-        setNotice('이 주소는 승인된 도메인이 아니에요. Firebase Console의 승인된 도메인을 확인해 주세요.');
-      } else if (code === 'auth/network-request-failed') {
-        setNotice('네트워크가 불안정해요. 연결을 확인하고 다시 시도해 주세요.');
-      } else {
-        setError(toAppError(caught));
-      }
+      setError(toAppError(caught));
     } finally {
       setWorking(false);
     }
   }
 
-  async function handleDevLogin() {
-    setError(null);
-    setNotice('');
-    setDevWorking(true);
-    try {
-      if (auth.currentUser?.isAnonymous) await signOutUser();
-      await signInWithEmailAndPassword(
-        auth,
-        import.meta.env.VITE_DEV_TEACHER_EMAIL || 'teacher@example.com',
-        import.meta.env.VITE_DEV_TEACHER_PASSWORD || 'factcheck1234',
-      );
-      await api.teacherSignIn();
-      await refreshProfile();
-      navigate('/teacher', { replace: true });
-    } catch (caught) {
-      setError(toAppError(caught));
-    } finally {
-      setDevWorking(false);
-    }
-  }
-
-  async function handleDevAdminLogin() {
-    setError(null);
-    setNotice('');
-    setDevAdminWorking(true);
-    try {
-      if (auth.currentUser?.isAnonymous) await signOutUser();
-      await signInWithEmailAndPassword(
-        auth,
-        import.meta.env.VITE_DEV_ADMIN_EMAIL || 'admin@example.com',
-        import.meta.env.VITE_DEV_ADMIN_PASSWORD || 'factcheck1234',
-      );
-      await refreshProfile();
-      navigate('/admin/teachers', { replace: true });
-    } catch (caught) {
-      setError(toAppError(caught));
-    } finally {
-      setDevAdminWorking(false);
-    }
-  }
-
-  const signedInButNoProfile = Boolean(user && !profile && !loading);
   const isStudent = profile?.role === 'student';
 
   return (
@@ -134,29 +73,21 @@ export function Login() {
         <div className="login-layout">
           <PaperCard className="login-card reveal">
             <div className="row" style={{ gap: 14, marginBottom: 18 }}>
-              <span className="badge-icon"><Icon name="school" width={28} height={28} /></span>
+              <span className="badge-icon"><Icon name="key" width={28} height={28} /></span>
               <div>
-                <span className="eyebrow">TEACHER ACCESS</span>
+                <span className="eyebrow">TEACHER ACCESS · BYOK</span>
                 <h1 style={{ marginTop: 6 }}>선생님, 반가워요</h1>
               </div>
             </div>
             <p className="muted" style={{ marginBottom: 22 }}>
-              Google 계정으로 로그인하면 학급 사건함으로 이동해요. 티칭 랩에서 승인된 교사는 그대로 이용할 수 있어요.
+              내 Gemini API 키를 연결하면 선생님 계정이 만들어지고 학급 사건함을 바로 시작할 수 있어요.
+              Google 로그인은 필요 없어요.
             </p>
 
-            {notice ? <div style={{ marginBottom: 14 }}><Alert variant="info">{notice}</Alert></div> : null}
-            {error ? <div style={{ marginBottom: 14 }}><Alert requestId={error.requestId}>{error.message}</Alert></div> : null}
-            {signedInButNoProfile ? (
-              <div style={{ marginBottom: 14 }}>
-                <Alert variant="sun">
-                  로그인은 됐지만 교사 프로필이 없어요. 승인 목록을 확인하거나 학생으로 입장해 주세요.
-                </Alert>
-              </div>
-            ) : null}
             {isStudent ? (
               <div style={{ marginBottom: 14 }}>
                 <Alert variant="sun">
-                  지금은 학생 계정으로 로그인되어 있어요. 선생님으로 들어가려면 먼저 나가 주세요.
+                  지금은 학생 세션으로 로그인되어 있어요. Gemini 키를 연결하면 학생 세션 대신 선생님 계정으로 시작해요.
                 </Alert>
               </div>
             ) : null}
@@ -168,32 +99,18 @@ export function Login() {
                 size="lg"
                 block
                 pulse
-                loading={working}
-                onClick={handleGoogleLogin}
-                iconBefore="school"
+                onClick={openKeyModal}
+                iconBefore="key"
                 iconAfter="arrow-right"
               >
-                Google로 로그인
+                제미나이 API key 입력
               </StickerButton>
               <div className="row" style={{ justifyContent: 'center', gap: 8 }}>
-                <GoogleMark />
-                <span className="tiny muted">Google 계정의 이메일만 교사 확인에 사용해요.</span>
+                <Icon name="lock" width={16} height={16} />
+                <span className="tiny muted">
+                  {GEMINI_MODEL_LABEL} · Gemini API 키는 이 브라우저에만 저장돼요.
+                </span>
               </div>
-              {user ? (
-                <button type="button" className="link-button" onClick={() => void signOutUser()}>
-                  다른 Google 계정으로 로그인
-                </button>
-              ) : null}
-              {showDevLogin ? (
-                <button type="button" className="btn btn--sm btn--ghost" onClick={handleDevLogin} disabled={devWorking}>
-                  {devWorking ? '에뮬레이터 로그인 중…' : '개발용 교사 로그인 (에뮬레이터)'}
-                </button>
-              ) : null}
-              {showDevAdminLogin ? (
-                <button type="button" className="btn btn--sm btn--ghost" onClick={handleDevAdminLogin} disabled={devAdminWorking}>
-                  {devAdminWorking ? '관리자 로그인 중…' : '개발용 관리자 로그인 (에뮬레이터)'}
-                </button>
-              ) : null}
             </div>
 
             <div className="hairline" />
@@ -210,13 +127,16 @@ export function Login() {
           <aside className="login-aside">
             <PaperCard tint="sun">
               <Tag tone="stamp">선생님 준비물</Tag>
-              <h2 style={{ marginTop: 12 }}>학급 코드 하나면 충분해요</h2>
+              <h2 style={{ marginTop: 12 }}>Gemini API 키 하나면 충분해요</h2>
               <ul className="check-list check-list--tight">
                 <li><Icon name="check" width={18} height={18} /> 학급을 만들면 기본 사건 4개가 자동 배정</li>
                 <li><Icon name="check" width={18} height={18} /> 4·5·6학년 중 학급 학년 선택</li>
-                <li><Icon name="check" width={18} height={18} /> 주제만 고르면 AI가 새 사건 초안 생성</li>
+                <li><Icon name="check" width={18} height={18} /> 내 Gemini 키로 새 사건 초안 생성</li>
                 <li><Icon name="check" width={18} height={18} /> 공개 전 교사가 근거·안전 검토</li>
               </ul>
+              <a href={GEMINI_KEY_HELP_URL} target="_blank" rel="noreferrer" className="btn btn--sm btn--outline" style={{ marginTop: 12 }}>
+                <Icon name="link" width={15} height={15} /> AI Studio API 키 발급
+              </a>
             </PaperCard>
             <PaperCard className="login-aside__note">
               <div className="row" style={{ gap: 10 }}>
@@ -230,6 +150,82 @@ export function Login() {
           </aside>
         </div>
       </div>
+
+      <Modal
+        open={modalOpen}
+        onClose={() => {
+          if (!working) setModalOpen(false);
+        }}
+        eyebrow="GEMINI API KEY · BYOK"
+        title="제미나이 API 키를 입력해 주세요"
+        footer={
+          <>
+            <button type="button" className="btn btn--ghost" onClick={() => setModalOpen(false)} disabled={working}>
+              취소
+            </button>
+            <StickerButton
+              type="submit"
+              form="gemini-key-form"
+              variant="primary"
+              loading={working}
+              disabled={!apiKey.trim()}
+              iconAfter="arrow-right"
+            >
+              키 연결하고 시작하기
+            </StickerButton>
+          </>
+        }
+      >
+        <div className="gemini-login-guide">
+          <p className="muted">
+            AI 사건 초안과 품질 검사에 사용할 <strong>내 Gemini API 키</strong>가 필요해요.
+            아래 안내를 따라 키를 발급받아 주세요.
+          </p>
+          <ol className="gemini-login-steps">
+            <li><span>1</span> 아래 버튼으로 Google AI Studio를 엽니다.</li>
+            <li><span>2</span> Google 계정으로 로그인해 Gemini API 키를 만듭니다.</li>
+            <li><span>3</span> 만든 키를 복사해 아래에 붙여넣습니다.</li>
+          </ol>
+          <a
+            href={GEMINI_KEY_HELP_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="btn btn--primary btn--block gemini-issuer-link"
+          >
+            <Icon name="key" width={17} height={17} />
+            AI Studio에서 Gemini API 키 발급받기
+            <Icon name="arrow-right" width={17} height={17} />
+          </a>
+          <div className="gemini-login-note">
+            <Icon name="info" width={18} height={18} />
+            <p className="tiny muted">
+              이 키는 교사 계정을 여는 열쇠도 돼요. 다른 사람과 공유하지 마세요.
+              같은 키를 다시 입력하면 같은 학급을 이어갈 수 있어요.
+            </p>
+          </div>
+          <form id="gemini-key-form" className="stack" onSubmit={handleGeminiSignIn}>
+            <label className="field" htmlFor="login-gemini-key">
+              <span>제미나이 API 키</span>
+              <input
+                id="login-gemini-key"
+                className="input"
+                type="password"
+                value={apiKey}
+                onChange={(event) => setApiKey(event.target.value)}
+                placeholder="AI Studio에서 발급받은 API 키를 붙여넣어 주세요"
+                maxLength={512}
+                autoComplete="off"
+                spellCheck={false}
+                required
+              />
+              <span className="field__hint">
+                키는 이 브라우저에만 저장되고 서버에는 보관하지 않아요.
+              </span>
+            </label>
+            {error ? <Alert requestId={error.requestId}>{error.message}</Alert> : null}
+          </form>
+        </div>
+      </Modal>
     </SiteShell>
   );
 }

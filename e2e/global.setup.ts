@@ -20,6 +20,7 @@ setup('에뮬레이터에 교사·학급·사건을 넣는다', async () => {
   setup.setTimeout(150_000);
   await waitFor('http://127.0.0.1:9099', 90_000);
   await waitFor('http://127.0.0.1:8080', 90_000);
+  await waitFor('http://127.0.0.1:5001', 90_000);
   execFileSync('node', ['scripts/seed-emulator.mjs'], {
     stdio: 'inherit',
     env: {

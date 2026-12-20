@@ -270,6 +270,9 @@ export function TeacherSettings() {
               사건 초안 생성과 AI 품질 검사에 내 Gemini API 키를 사용해요. 키는 이 브라우저에만 저장되고
               서버에 보관되지 않습니다.
             </p>
+            <p className="tiny muted ai-key-account-note">
+              이 키는 교사 계정을 여는 열쇠이기도 해요. 다른 사람과 공유하지 말고, 같은 키를 다시 입력하면 같은 학급을 이어갈 수 있어요.
+            </p>
             {savedKey ? (
               <div className="ai-key-connected">
                 <div className="account-row">
@@ -408,20 +411,10 @@ export function TeacherSettings() {
               <span className="avatar-chip">{(profile?.displayName ?? profile?.email ?? '선').slice(0, 1)}</span>
               <div>
                 <strong>{profile?.displayName ?? profile?.label ?? '선생님'}</strong>
-                <p className="tiny muted">{profile?.email ?? 'Google 계정'}</p>
+                <p className="tiny muted">Gemini API 키로 만든 교사 계정</p>
               </div>
             </div>
             <div className="stack" style={{ marginTop: 14 }}>
-              {profile?.role === 'admin' ? (
-                <>
-                  <Link to="/admin/teachers" className="btn btn--outline">
-                    <Icon name="users" width={17} height={17} /> 교사 계정 관리
-                  </Link>
-                  <Link to="/admin/ops" className="btn btn--outline">
-                    <Icon name="chart" width={17} height={17} /> 운영 상태 보기
-                  </Link>
-                </>
-              ) : null}
               <button type="button" className="btn btn--outline" onClick={() => setLogOpen(true)}>
                 <Icon name="clock" width={17} height={17} /> 업데이트 내역
               </button>
@@ -430,7 +423,7 @@ export function TeacherSettings() {
               </button>
             </div>
             <p className="tiny muted">
-              교사 허용 목록은 티칭 랩과 같은 Firebase 프로젝트의 목록을 함께 사용해요.
+              같은 Gemini API 키로 다시 로그인하면 이 학급과 사건을 이어갈 수 있어요.
             </p>
           </PaperCard>
 

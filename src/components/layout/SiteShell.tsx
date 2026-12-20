@@ -65,16 +65,6 @@ export function SiteHeader() {
                 <NavLink to="/teacher/settings" onClick={() => setMenuOpen(false)}>
                   설정
                 </NavLink>
-                {profile?.role === 'admin' ? (
-                  <>
-                    <NavLink to="/admin/teachers" onClick={() => setMenuOpen(false)}>
-                      교사 관리
-                    </NavLink>
-                    <NavLink to="/admin/ops" onClick={() => setMenuOpen(false)}>
-                      운영
-                    </NavLink>
-                  </>
-                ) : null}
               </>
             ) : (
               <>
@@ -82,7 +72,7 @@ export function SiteHeader() {
                   수사 방법
                 </a>
                 <Link to="/login" onClick={() => setMenuOpen(false)}>
-                  교사 로그인
+                  교사 시작
                 </Link>
                 <Link to="/join" className="nav-join" onClick={() => setMenuOpen(false)}>
                   학급 코드 입장

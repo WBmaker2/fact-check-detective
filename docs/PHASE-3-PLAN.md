@@ -478,7 +478,7 @@ async function extractDocument(file: File): Promise<ExtractedDocument>;
 #### AI 429/타임아웃
 
 1. `fcAiEvents`에서 기능·오류 코드 확인
-2. `fcSystem/aiBudget`와 `OPENCODE_API_KEY` 상태 확인
+2. AI 사용량·토큰 상태 확인 (2026-12-20 서버 예산·이전 AI 키 제거)
 3. 일시적이면 폴백으로 수업 지속
 4. 30분 이상 지속되면 교사에게 공지, AI 기능만 일시 중지
 5. 원인·복구 시각을 `fcAuditLogs`에 기록

@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter } from 'react-router-dom';
 import { Landing } from '../pages/Landing';
 import { Login } from '../pages/Login';
 import { Join } from '../pages/Join';
@@ -16,9 +16,7 @@ import { CaseEditor } from '../pages/teacher/CaseEditor';
 import { TeacherGuide } from '../pages/teacher/Guide';
 import { TeacherSessionReport } from '../pages/teacher/SessionReport';
 import { TeacherSettings } from '../pages/teacher/Settings';
-import { AdminOps } from '../pages/admin/Ops';
-import { AdminTeachers } from '../pages/admin/Teachers';
-import { RequireAdmin, RequireStudent, RequireTeacher } from '../components/routing/Guards';
+import { RequireStudent, RequireTeacher } from '../components/routing/Guards';
 
 export const router = createBrowserRouter([
   { path: '/', element: <Landing /> },
@@ -119,26 +117,6 @@ export const router = createBrowserRouter([
       <RequireTeacher>
         <TeacherGuide />
       </RequireTeacher>
-    ),
-  },
-  {
-    path: '/admin',
-    element: <Navigate to="/admin/teachers" replace />,
-  },
-  {
-    path: '/admin/teachers',
-    element: (
-      <RequireAdmin>
-        <AdminTeachers />
-      </RequireAdmin>
-    ),
-  },
-  {
-    path: '/admin/ops',
-    element: (
-      <RequireAdmin>
-        <AdminOps />
-      </RequireAdmin>
     ),
   },
   { path: '*', element: <NotFound /> },

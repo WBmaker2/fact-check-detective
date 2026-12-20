@@ -21,8 +21,9 @@ export function Privacy() {
 
           <h2>2. 교사</h2>
           <ul>
-            <li>Google 로그인 이메일과 표시 이름을 교사 확인과 학급 운영에 사용합니다.</li>
-            <li>교사 허용 목록은 티칭 랩과 같은 Firebase 프로젝트의 목록을 재사용합니다.</li>
+            <li>Google 계정 없이 Gemini API 키로 교사 계정을 만들고 학급을 운영합니다.</li>
+            <li>교사 계정 연결을 위해 Gemini API 키의 단방향 해시만 저장하며, 키 원문은 서버에 저장하지 않습니다.</li>
+            <li>같은 Gemini API 키로 다시 로그인하면 기존 학급과 사건을 이어갈 수 있습니다.</li>
           </ul>
 
           <h2>3. AI 처리</h2>

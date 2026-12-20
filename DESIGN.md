@@ -83,7 +83,7 @@ AI는 그럴듯한 거짓말을 잘 만든다. 학생에게 필요한 것은 “
 
 ### 2.2 교사
 
-1. Google 계정으로 로그인한다. (승인된 교사만)
+1. Gemini API 키를 입력한다. 키를 확인한 뒤 교사 계정이 만들어진다. 같은 키를 다시 입력하면 같은 학급을 이어간다.
 2. 학급을 만들고 학생을 초대한다.
 3. 기본 사건을 배정하거나, AI로 새 사건을 만든다.
 4. AI가 만든 사건의 기사·자료·답안 키를 검토하고 공개한다.
@@ -380,7 +380,7 @@ MVP는 **A 모드**만 지원한다. 교사가 주제를 고르면 AI가 가상�
 
 ```
 /                       랜딩 (교사 우선)
-/login                  교사 Google 로그인
+/login                  교사 Gemini API 키 입력 로그인
 /join                   학생 학급 코드 입장
 /student                학생 홈 (오늘의 사건)
 /student/case/:id       수사 데스크
@@ -551,16 +551,17 @@ interface StudentFlag {
 
 ### 6.3 보안 규칙 요약
 
-| 컬렉션 | 학생 | 교사 | 관리자 |
+| 컬렉션 | 학생 | 교사 | 그 외 |
 |---|---|---|---|
-| `users` | 자기 문서 읽기/일부 수정 | 같은 학급 학생 읽기 | 전체 |
-| `classrooms` | 자기 학급 읽기 | 자기 학급 CRUD | 전체 |
-| `cases` | 같은 학급의 `published` 읽기 | 자기 학급 CRUD | 전체 |
-| `sources` | 같은 학급의 `published` 사건 자료 읽기 | 자기 학급 CRUD | 전체 |
+| `users` | 자기 문서 읽기 | 같은 학급 프로필 읽기 | Functions만 쓰기 |
+| `classrooms` | 자기 학급 읽기 | 자기 학급 읽기 | Functions만 생성·수정·삭제 |
+| `cases` | 같은 학급의 `published` 읽기 | 자기 학급 읽기 | Functions만 쓰기 |
+| `sources` | 같은 학급의 `published` 사건 자료 읽기 | 자기 학급 읽기 | Functions만 쓰기 |
 | `caseAnswers` | 접근 불가 | `caseReviewGet`을 통해서만 | Functions만 |
-| `caseSessions` | 자기 세션 읽기만 | 같은 학급 읽기 | 전체 |
-| `aiUsage` | 접근 불가 | 본인 사용량 읽기 | 전체 |
-| `auditLogs` | 접근 불가 | 접근 불가 | 읽기 |
+| `caseSessions` | 자기 세션 읽기만 | 같은 학급 읽기 | Functions만 쓰기 |
+| `aiUsage` | 접근 불가 | 본인 사용량 읽기 | Functions만 쓰기 |
+| `teacherKeyLinks` | 접근 불가 | 접근 불가 | Functions 전용 |
+| `auditLogs` | 접근 불가 | 접근 불가 | Functions 전용 |
 
 **중요**
 
@@ -606,7 +607,7 @@ interface StudentFlag {
 
 **원칙**
 
-1. 서버 AI 시크릿(`OPENCODE_API_KEY` 등)을 쓰지 않는다. OpenCode DeepSeek 연결은 제거했다.
+1. 서버 AI 시크릿을 쓰지 않는다. 이전 OpenCode DeepSeek 연결은 제거했다.
 2. 교사는 설정 화면에서 자신의 Gemini API 키를 입력하고, 키는 **브라우저 `localStorage`에만** 저장한다.
 3. 키는 AI 요청(`caseGenerate`, `caseQuality`, 키 확인) 때 HTTPS로 Functions에 전달되며 서버·Firestore·로그에 저장하지 않는다.
 4. 서버는 키를 요청 처리 중에만 사용하고 응답·오류·로그에 남기지 않는다.
@@ -635,21 +636,21 @@ interface StudentFlag {
 | `caseHint` | 학생 | 3단계 힌트, 답 미공개 | 30s |
 | `caseSubmit` | 학생 | 플래그 검증, 규칙 기반 채점, 점수·리포트 | 30s |
 | `caseGenerate` | 교사 | 사건 초안 생성 (교사 Gemini 키) | 120s |
-| `geminiKeyCheck` | 교사 | 입력한 Gemini 키로 연결 확인 (저장 안 함) | 30s |
+| `geminiKeySignIn` | 비로그인 | Gemini 키 확인 후 교사 계정 연결·커스텀 토큰 발급 | 30s |
+| `geminiKeyCheck` | 교사 | 입력한 Gemini 키로 연결 확인·계정에 키 해시 연결 | 30s |
 | `caseReviewGet` | 교사 | 교사용 사건 + 답안 키 + 품질 조회 | 30s |
 | `caseQuality` | 교사 | 사건 품질·안전 검수 | 90s |
 | `casePublish` | 교사 | 검토 완료 사건 공개 | 15s |
 | `caseClone` | 교사 | 기본 사건을 내 학급으로 복제 | 30s |
 | `caseExport` | 교사 | 사건 JSON 내보내기 | 15s |
 | `usageSummary` | 교사 | 본인/학급 AI 사용량 | 15s |
-| `adminHealth` | 관리자 | 키 연결·모델·토큰 상태 | 15s |
 
 > 모든 함수는 `asia-northeast3`에 배포하고, 클라이언트에서 `getFunctions(app, 'asia-northeast3')`로 연결한다.
 
 **권한 규칙**
 
-- 모든 callable은 `request.auth`를 확인한다.
-- 교사: `users/{uid}.role === 'teacher'` + `teacherAllowlist` + 사건의 `classroomId` 소유.
+- `geminiKeySignIn`을 제외한 모든 callable은 `request.auth`를 확인한다. `geminiKeySignIn`은 Gemini 키를 확인한 뒤 커스텀 토큰을 발급한다.
+- 교사: `users/{uid}.role === 'teacher'` + 사건의 `classroomId` 소유. 허용 목록은 쓰지 않는다.
 - 학생: `users/{uid}.role === 'student'` + 세션의 `classroomId` 일치 + 세션 소유자.
 - 클라이언트가 보낸 `classroomId`, `caseId`, `sessionId`를 신뢰하지 않고 Firestore에서 다시 확인한다.
 - `caseReviewGet`은 교사만, 자기 학급 사건만 조회할 수 있다.
@@ -885,7 +886,7 @@ JSON만 출력: {evaluation}
 
 | 상황 | 사용자 메시지 | 서버 동작 |
 |---|---|---|
-| 키 없음/401 | “수사대가 잠깐 쉬고 있어요.” | `AI_UNAVAILABLE`, 관리자 알림 |
+| 키 없음/401 | “설정에서 Gemini API 키를 연결해 주세요.” | `AI_KEY_MISSING`/`AI_KEY_INVALID` |
 | 429 | “수사관들이 몰려서 잠깐 기다려야 해요.” | 2초 후 1회 재시도 |
 | 타임아웃 | “자료를 읽는 데 시간이 걸리고 있어요.” | 1회 재시도, 실패 시 저장된 힌트 |
 | JSON 깨짐 | “사건 파일을 정리하다가 놓쳤어요.” | 복구 1회, 실패 시 반려 |
@@ -1249,7 +1250,7 @@ JSON만 출력: {evaluation}
 ### 10.2 개인정보
 
 - 학생: 별명, 익명 UID, 학급 ID, 수사 기록. 이메일·실명·전화번호 없음.
-- 교사: Google 이메일, 학급 정보, 사건.
+- 교사: Gemini API 키 해시(계정 연결용), 학급 정보, 사건. Google 이메일 없음.
 - AI 프롬프트에는 실명 대신 “학생” 또는 별명만 넣는다.
 - 이미지 원본은 저장하지 않고 추출 텍스트만 저장한다.
 
@@ -1299,7 +1300,7 @@ JSON만 출력: {evaluation}
 - 인용문 부분 문자열 검증
 - 답안 키 검증 (거짓 주장마다 근거가 있는가)
 - 중복 플래그·존재하지 않는 claimId 거부
-- 권한 정책 (학생/교사/관리자)
+- 권한 정책 (학생/교사)
 - 프롬프트 빌더 (인젝션 문구 포함)
 
 ### 11.2 에뮬레이터 테스트
@@ -1382,7 +1383,7 @@ JSON만 출력: {evaluation}
 **Phase 0 — 기반 (1~2일)**
 
 - Firebase 프로젝트(dev/prod), Auth, Firestore, Hosting, Functions
-- App Check, 익명 인증, 교사 Google 로그인
+- App Check, 익명 인증, Gemini 키 교사 계정 로그인
 - 디자인 토큰, 기본 레이아웃, 역할 라우트
 - 에뮬레이터 모의 AI
 
@@ -1536,7 +1537,7 @@ fact-check-detective/
 | 앱 범위 | 독립 앱. 티칭 랩과 같은 Firebase 프로젝트, 분리된 데이터·함수·호스팅 |
 | 사건 생성 | A 모드(AI 생성 + 교사 검토)를 MVP에 제공. B·C 모드는 Phase 2·3 |
 | 학생 로그인 | 익명 인증 + 학급 코드 |
-| 교사 로그인 | Google + 기존 `teacherAllowlist` 재사용 |
+| 교사 로그인 | Gemini API 키 입력 + 커스텀 토큰 (Google 로그인·허용 목록 없음) |
 | API 키 | 교사 브라우저에만 저장하는 Gemini API 키(BYOK). 서버 시크릿 없음 |
 | AI 모델 | Gemini 3.5 Flash-Lite. 교사 키가 없거나 실패하면 규칙 검사·규칙 채점으로 폴백 |
 | 학급 순위 | 제공하지 않음. 개인 성장 + 학급 오류 유형 약점만 |
@@ -1557,8 +1558,8 @@ fact-check-detective/
 ### 14.3 구현 상태
 
 - 학생: 학급 입장, 이어하기 코드, 사건 목록, 글자 크기·읽어주기·낱말 도우미, 수사 데스크, 중간 저장, 3단계 힌트, 제출, 보고서, 보관함.
-- 교사: Google 로그인, 학급 생성·수정·삭제, 기본 사건 4개 자동 배정, AI 사건 생성(주제/내 자료), 수정 에디터, 품질 검수, 공개·보관, 대시보드, 학생 기록, CSV, 교사 가이드, AI 사용량.
-- 운영: `factcheck` 전용 Firestore 규칙·인덱스, `fcd*` Functions, 별도 Hosting 사이트, 에뮬레이터 시드, 업데이트 내역 모달, AI 이벤트·클라이언트 오류 로그, 30/90일 정리 작업.
+- 교사: Gemini API 키 입력 로그인, 학급 생성·수정·삭제, 기본 사건 4개 자동 배정, AI 사건 생성(주제/내 자료), 수정 에디터, 품질 검수, 공개·보관, 대시보드, 학생 기록, CSV, 교사 가이드, AI 사용량.
+- 운영: `factcheck` 전용 Firestore 규칙·인덱스, `fcd*` Functions, 별도 Hosting 사이트, 에뮬레이터 시드, 업데이트 내역 모달, AI 이벤트·클라이언트 오류 로그, 30/90일 정리 작업. Google 로그인·관리자 페이지·교사 허용 목록은 제거했다.
 - dev 배포 완료: https://teaching-lab-factcheck-dev.web.app/
 - 운영 배포 완료: https://teaching-lab-factcheck.web.app/ (factcheck DB·Hosting·Functions 코드베이스, Auth·reCAPTCHA 도메인 등록)
 - 남은 일: 학급 파일럿, 교사 자료 업로드 B 모드, 답안 키 수정 에디터.
