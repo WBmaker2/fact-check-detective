@@ -15,7 +15,7 @@ import { AppError, toAppError } from '../lib/errors';
 import {
   GEMINI_KEY_HELP_URL,
   GEMINI_MODEL_LABEL,
-  saveGeminiKey,
+  loadPublicPcMode, saveGeminiKey,
 } from '../lib/geminiKey';
 
 type KeyCheckState =
@@ -32,6 +32,7 @@ export function Login() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [apiKey, setApiKey] = useState('');
+  const [publicPc, setPublicPc] = useState(loadPublicPcMode);
   const [working, setWorking] = useState(false);
   const [checkingKey, setCheckingKey] = useState(false);
   const [keyCheck, setKeyCheck] = useState<KeyCheckState>({ status: 'idle' });
@@ -86,7 +87,7 @@ export function Login() {
     try {
       const result = await api.geminiKeySignIn({ apiKey: key });
       await signInWithCustomToken(auth, result.token);
-      saveGeminiKey(result.uid, key);
+      saveGeminiKey(result.uid, key, publicPc);
       await refreshProfile();
       setModalOpen(false);
       setApiKey('');
@@ -141,7 +142,7 @@ export function Login() {
               <div className="row" style={{ justifyContent: 'center', gap: 8 }}>
                 <Icon name="lock" width={16} height={16} />
                 <span className="tiny muted">
-                  {GEMINI_MODEL_LABEL} · Gemini API 키는 창을 닫으면 지워져요.
+                  {GEMINI_MODEL_LABEL} · Gemini API 키는 이 브라우저에만 저장돼요.
                 </span>
               </div>
             </div>
@@ -253,8 +254,12 @@ export function Login() {
                 required
               />
               <span className="field__hint">
-                키는 현재 창에만 보관되고 창을 닫으면 지워져요. 서버에는 보관하지 않아요.
+                키는 이 브라우저에만 저장되고 서버에는 보관하지 않아요.
               </span>
+            </label>
+            <label className="consent-check">
+              <input type="checkbox" checked={publicPc} onChange={(event) => setPublicPc(event.target.checked)} />
+              <span>공용 PC (창을 닫으면 API 키 자동 삭제). 체크하지 않으면 이 브라우저에 키를 계속 기억해요.</span>
             </label>
             <div className="gemini-key-verify">
               <div className="gemini-key-verify__row">

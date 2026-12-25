@@ -12,7 +12,7 @@
 | 백엔드 | Firebase Functions v2 (Node 22, `asia-northeast3`) |
 | 데이터 | Firebase Auth, Firestore, Hosting, App Check |
 | AI | Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`), Google Gemini API |
-| API 키 관리 | 교사 BYOK. Gemini 키는 교사의 현재 창(`sessionStorage`)에만 저장하고 요청마다 Functions로 전달 (서버 저장 없음) |
+| API 키 관리 | 교사 BYOK. Gemini 키는 교사 브라우저에만 저장하고 요청마다 Functions로 전달 (서버 저장 없음) |
 | 앱 범위 | **독립 앱**. 티칭 랩과 같은 Firebase 프로젝트를 쓰되 데이터·함수·호스팅은 분리 |
 | 상태 | 구현 완료 (MVP). 배포·파일럿 전 점검 단계 |
 
@@ -584,7 +584,7 @@ interface StudentFlag {
 ### 7.1 아키텍처
 
 ```
-[교사 브라우저 sessionStorage: Gemini API 키]
+[교사 브라우저 localStorage 또는 sessionStorage(공용 PC): Gemini API 키]
   │ Firebase Auth ID token + App Check token + 요청별 Gemini 키
   ▼
 [Firebase Hosting]
@@ -608,7 +608,7 @@ interface StudentFlag {
 **원칙**
 
 1. 서버 AI 시크릿을 쓰지 않는다. 이전 OpenCode DeepSeek 연결은 제거했다.
-2. 교사는 설정 화면에서 자신의 Gemini API 키를 입력하고, 키는 창을 닫으면 지워지는 **브라우저 `sessionStorage`에만** 저장한다.
+2. 교사는 설정 화면에서 자신의 Gemini API 키를 입력하고, 키는 **브라우저 `localStorage`에만** 저장한다. 공용 PC를 체크하면 창을 닫을 때 지워지는 `sessionStorage`에 저장한다.
 3. 키는 AI 요청(`caseGenerate`, `caseQuality`, 키 확인) 때 HTTPS로 Functions에 전달되며 서버·Firestore·로그에 저장하지 않는다.
 4. 서버는 키를 요청 처리 중에만 사용하고 응답·오류·로그에 남기지 않는다.
 5. 학생은 Gemini 키를 입력하지 않는다. 학생 제출 보고서는 규칙 기반 채점으로 만들고, 교사 키는 사건 초안 생성·품질 검사에만 쓴다.
@@ -1539,7 +1539,7 @@ fact-check-detective/
 | 사건 생성 | A 모드(AI 생성 + 교사 검토)를 MVP에 제공. B·C 모드는 Phase 2·3 |
 | 학생 로그인 | 익명 인증 + 학급 코드 |
 | 교사 로그인 | Gemini API 키 입력 + 커스텀 토큰 (Google 로그인·허용 목록 없음) |
-| API 키 | 교사의 현재 창(`sessionStorage`)에만 저장하는 Gemini API 키(BYOK). 서버 시크릿 없음 |
+| API 키 | 교사 브라우저에만 저장하는 Gemini API 키(BYOK). 서버 시크릿 없음 |
 | AI 모델 | Gemini 3.5 Flash-Lite. 교사 키가 없거나 실패하면 규칙 검사·규칙 채점으로 폴백 |
 | 학급 순위 | 제공하지 않음. 개인 성장 + 학급 오류 유형 약점만 |
 

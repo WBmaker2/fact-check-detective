@@ -22,7 +22,7 @@ import {
   isEmulatorMode,
   loadGeminiKey,
   maskGeminiKey,
-  saveGeminiKey,
+  loadPublicPcMode, saveGeminiKey,
 } from '../../lib/geminiKey';
 import type { ClassroomInfo, GradeBand, UsageSummaryResponse } from '../../../shared/contracts/case';
 
@@ -48,6 +48,7 @@ export function TeacherSettings() {
   const [deleteError, setDeleteError] = useState<AppError | null>(null);
   const [savedKey, setSavedKey] = useState('');
   const [keyInput, setKeyInput] = useState('');
+  const [publicPc, setPublicPc] = useState(loadPublicPcMode);
   const [keyChecking, setKeyChecking] = useState(false);
   const [keyError, setKeyError] = useState<AppError | null>(null);
 
@@ -67,15 +68,20 @@ export function TeacherSettings() {
     setKeyError(null);
     try {
       const result = await api.geminiKeyCheck({ apiKey });
-      saveGeminiKey(profile.uid, apiKey);
+      saveGeminiKey(profile.uid, apiKey, publicPc);
       setSavedKey(apiKey);
       setKeyInput('');
-      setNotice(`${result.model} 연결을 확인했어요. 창을 닫으면 지워져요.`);
+      setNotice(`${result.model} 연결을 확인했어요. 이 브라우저에만 저장했어요.`);
     } catch (caught) {
       setKeyError(toAppError(caught));
     } finally {
       setKeyChecking(false);
     }
+  }
+
+  function changePublicPc(next: boolean) {
+    setPublicPc(next);
+    if (profile && savedKey) saveGeminiKey(profile.uid, savedKey, next);
   }
 
   async function recheckGeminiKey() {
@@ -267,8 +273,8 @@ export function TeacherSettings() {
               <Tag tone={savedKey ? 'teal' : 'sun'}>{savedKey ? '연결됨' : '연결 안 됨'}</Tag>
             </div>
             <p className="tiny muted">
-              사건 초안 생성과 AI 품질 검사에 내 Gemini API 키를 사용해요. 키는 현재 창에만 보관되고
-              창을 닫으면 지워지며, 서버에 보관되지 않습니다.
+              사건 초안 생성과 AI 품질 검사에 내 Gemini API 키를 사용해요. 키는 이 브라우저에만 저장되고
+              서버에 보관되지 않습니다.
             </p>
             <p className="tiny muted ai-key-account-note">
               이 키는 교사 계정을 여는 열쇠이기도 해요. 다른 사람과 공유하지 말고, 같은 키를 다시 입력하면 같은 학급을 이어갈 수 있어요.
@@ -279,7 +285,7 @@ export function TeacherSettings() {
                   <span className="avatar-chip"><Icon name="key" width={18} height={18} /></span>
                   <div>
                     <strong className="mono">{maskGeminiKey(savedKey)}</strong>
-                    <p className="tiny muted">{GEMINI_MODEL_LABEL} · 창을 닫으면 지워짐</p>
+                    <p className="tiny muted">{GEMINI_MODEL_LABEL} · 이 브라우저에만 저장됨</p>
                   </div>
                 </div>
                 <div className="ai-key-actions">
@@ -309,6 +315,10 @@ export function TeacherSettings() {
                 />
                 <span className="field__hint">입력한 키는 저장 전에 Gemini API로 한 번 확인해요.</span>
               </label>
+              <label className="consent-check">
+                <input type="checkbox" checked={publicPc} onChange={(event) => changePublicPc(event.target.checked)} />
+                <span>공용 PC (창을 닫으면 API 키 자동 삭제). 체크하지 않으면 이 브라우저에 키를 계속 기억해요.</span>
+              </label>
               <StickerButton type="submit" variant="primary" loading={keyChecking} disabled={!keyInput.trim()} iconAfter="link">
                 {savedKey ? '새 키 연결' : '키 연결'}
               </StickerButton>
@@ -319,7 +329,7 @@ export function TeacherSettings() {
                 <Icon name="link" width={15} height={15} /> Google AI Studio에서 Gemini API 키 발급
               </a>
               <p className="tiny muted">
-                사용한 만큼 각 Google 계정에 청구됩니다. 공용 기기에서는 사용 후 연결을 해제해 주세요.
+                사용한 만큼 각 Google 계정에 청구됩니다. 공용 기기에서는 공용 PC를 체크해 주세요.
               </p>
               {isEmulatorMode() ? (
                 <p className="tiny muted">개발 에뮬레이터에서는 실제 키 없이 모의 AI로 동작해요.</p>
@@ -397,7 +407,7 @@ export function TeacherSettings() {
               <li><Icon name="check" width={18} height={18} /> 수사 기록 기본 30일 보존</li>
               <li><Icon name="check" width={18} height={18} /> AI 프롬프트에 실명을 넣지 않음</li>
               <li><Icon name="check" width={18} height={18} /> 로그에 판정 원문을 남기지 않음</li>
-              <li><Icon name="check" width={18} height={18} /> Gemini API 키는 창을 닫으면 자동 삭제</li>
+              <li><Icon name="check" width={18} height={18} /> Gemini API 키는 이 브라우저에만 저장</li>
             </ul>
             <Link to="/privacy" className="btn btn--sm btn--outline" target="_blank" rel="noreferrer">
               개인정보 안내 보기

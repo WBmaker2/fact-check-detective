@@ -120,7 +120,7 @@ export function SiteFooter() {
             <button type="button" onClick={() => setLogOpen(true)}>
               업데이트 내역
             </button>
-            <span className="tiny muted">AI 키는 현재 창에만 보관되고 창을 닫으면 지워집니다.</span>
+            <span className="tiny muted">AI 키는 사용자 브라우저에만 보관됩니다.</span>
           </div>
         </div>
       </footer>
