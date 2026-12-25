@@ -22,7 +22,7 @@ import {
   isEmulatorMode,
   loadGeminiKey,
   maskGeminiKey,
-  saveGeminiKey,
+  loadPublicPcMode, saveGeminiKey,
 } from '../../lib/geminiKey';
 import type { ClassroomInfo, GradeBand, UsageSummaryResponse } from '../../../shared/contracts/case';
 
@@ -48,6 +48,7 @@ export function TeacherSettings() {
   const [deleteError, setDeleteError] = useState<AppError | null>(null);
   const [savedKey, setSavedKey] = useState('');
   const [keyInput, setKeyInput] = useState('');
+  const [publicPc, setPublicPc] = useState(loadPublicPcMode);
   const [keyChecking, setKeyChecking] = useState(false);
   const [keyError, setKeyError] = useState<AppError | null>(null);
 
@@ -67,7 +68,7 @@ export function TeacherSettings() {
     setKeyError(null);
     try {
       const result = await api.geminiKeyCheck({ apiKey });
-      saveGeminiKey(profile.uid, apiKey);
+      saveGeminiKey(profile.uid, apiKey, publicPc);
       setSavedKey(apiKey);
       setKeyInput('');
       setNotice(`${result.model} 연결을 확인했어요. 이 브라우저에만 저장했어요.`);
@@ -76,6 +77,11 @@ export function TeacherSettings() {
     } finally {
       setKeyChecking(false);
     }
+  }
+
+  function changePublicPc(next: boolean) {
+    setPublicPc(next);
+    if (profile && savedKey) saveGeminiKey(profile.uid, savedKey, next);
   }
 
   async function recheckGeminiKey() {
@@ -309,6 +315,10 @@ export function TeacherSettings() {
                 />
                 <span className="field__hint">입력한 키는 저장 전에 Gemini API로 한 번 확인해요.</span>
               </label>
+              <label className="consent-check">
+                <input type="checkbox" checked={publicPc} onChange={(event) => changePublicPc(event.target.checked)} />
+                <span>공용 PC (창을 닫으면 API 키 자동 삭제). 체크하지 않으면 이 브라우저에 키를 계속 기억해요.</span>
+              </label>
               <StickerButton type="submit" variant="primary" loading={keyChecking} disabled={!keyInput.trim()} iconAfter="link">
                 {savedKey ? '새 키 연결' : '키 연결'}
               </StickerButton>
@@ -319,7 +329,7 @@ export function TeacherSettings() {
                 <Icon name="link" width={15} height={15} /> Google AI Studio에서 Gemini API 키 발급
               </a>
               <p className="tiny muted">
-                사용한 만큼 각 Google 계정에 청구됩니다. 공용 기기에서는 사용 후 연결을 해제해 주세요.
+                사용한 만큼 각 Google 계정에 청구됩니다. 공용 기기에서는 공용 PC를 체크해 주세요.
               </p>
               {isEmulatorMode() ? (
                 <p className="tiny muted">개발 에뮬레이터에서는 실제 키 없이 모의 AI로 동작해요.</p>

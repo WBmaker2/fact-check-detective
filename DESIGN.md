@@ -584,7 +584,7 @@ interface StudentFlag {
 ### 7.1 아키텍처
 
 ```
-[교사 브라우저 localStorage: Gemini API 키]
+[교사 브라우저 localStorage 또는 sessionStorage(공용 PC): Gemini API 키]
   │ Firebase Auth ID token + App Check token + 요청별 Gemini 키
   ▼
 [Firebase Hosting]
@@ -608,7 +608,7 @@ interface StudentFlag {
 **원칙**
 
 1. 서버 AI 시크릿을 쓰지 않는다. 이전 OpenCode DeepSeek 연결은 제거했다.
-2. 교사는 설정 화면에서 자신의 Gemini API 키를 입력하고, 키는 **브라우저 `localStorage`에만** 저장한다.
+2. 교사는 설정 화면에서 자신의 Gemini API 키를 입력하고, 키는 **브라우저 `localStorage`에만** 저장한다. 공용 PC를 체크하면 창을 닫을 때 지워지는 `sessionStorage`에 저장한다.
 3. 키는 AI 요청(`caseGenerate`, `caseQuality`, 키 확인) 때 HTTPS로 Functions에 전달되며 서버·Firestore·로그에 저장하지 않는다.
 4. 서버는 키를 요청 처리 중에만 사용하고 응답·오류·로그에 남기지 않는다.
 5. 학생은 Gemini 키를 입력하지 않는다. 학생 제출 보고서는 규칙 기반 채점으로 만들고, 교사 키는 사건 초안 생성·품질 검사에만 쓴다.
