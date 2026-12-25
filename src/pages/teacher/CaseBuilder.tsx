@@ -517,7 +517,7 @@ export function CaseBuilder() {
                 <strong className="small">Gemini API 키 (BYOK)</strong>
               </div>
               <p className="tiny muted">
-                AI 호출에는 설정에서 연결한 내 Gemini API 키가 쓰여요. 키는 이 브라우저에만 저장되고 서버에 남지 않습니다.
+                AI 호출에는 설정에서 연결한 내 Gemini API 키가 쓰여요. 키는 창을 닫으면 지워지고 서버에 남지 않습니다.
               </p>
               {!geminiConnected && !emulator ? (
                 <Link to="/teacher/settings" className="btn btn--sm btn--outline">키 연결하러 가기</Link>

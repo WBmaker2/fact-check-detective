@@ -48,7 +48,7 @@ export function Landing() {
             </div>
             <div className="hero__trust">
               <Icon name="lock" width={16} height={16} />
-              <span>Gemini API 키는 교사 브라우저에만 저장 · 모든 사건은 교사가 검토한 가상 사건</span>
+              <span>Gemini API 키는 창을 닫으면 자동 삭제 · 모든 사건은 교사가 검토한 가상 사건</span>
             </div>
           </div>
 

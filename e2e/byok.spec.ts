@@ -26,11 +26,11 @@ test('Gemini API 키로 교사 계정을 만들고 같은 키로 다시 로그�
   await expect(page.getByText('연결됨', { exact: true })).toBeVisible();
   await expect(page.getByText('AIza••••••••7890')).toBeVisible();
 
-  // 원문 키는 화면과 DOM에 다시 나타나지 않고, 이 브라우저 저장소에만 남는다.
+  // 원문 키는 화면과 DOM에 다시 나타나지 않고, 현재 창의 저장소에만 남는다.
   await expect(page.locator('body')).not.toContainText(apiKey);
   const storageKeyBefore = await page.evaluate(() => {
-    const storageKey = Object.keys(window.localStorage).find((key) => key.startsWith('fcd:gemini-api-key:'));
-    return storageKey && window.localStorage.getItem(storageKey) === 'AIzaSyE2E-New-Account-Key-1234567890'
+    const storageKey = Object.keys(window.sessionStorage).find((key) => key.startsWith('fcd:gemini-api-key:'));
+    return storageKey && window.sessionStorage.getItem(storageKey) === 'AIzaSyE2E-New-Account-Key-1234567890'
       ? storageKey
       : null;
   });
@@ -43,8 +43,8 @@ test('Gemini API 키로 교사 계정을 만들고 같은 키로 다시 로그�
   await expect(page.getByText('Gemini API 키 연결을 해제했어요.')).toBeVisible();
   await expect(page.getByText('연결 안 됨')).toBeVisible();
   const afterClear = await page.evaluate(() => {
-    const storageKey = Object.keys(window.localStorage).find((key) => key.startsWith('fcd:gemini-api-key:'));
-    return storageKey ? window.localStorage.getItem(storageKey) : null;
+    const storageKey = Object.keys(window.sessionStorage).find((key) => key.startsWith('fcd:gemini-api-key:'));
+    return storageKey ? window.sessionStorage.getItem(storageKey) : null;
   });
   expect(afterClear).toBeNull();
 
@@ -53,8 +53,8 @@ test('Gemini API 키로 교사 계정을 만들고 같은 키로 다시 로그�
   await expect(page).toHaveURL(/\/login$/);
   await signInTeacherWithKey(page, apiKey);
   const storageKeyAfter = await page.evaluate(() => {
-    const storageKey = Object.keys(window.localStorage).find((key) => key.startsWith('fcd:gemini-api-key:'));
-    return storageKey && window.localStorage.getItem(storageKey) === 'AIzaSyE2E-New-Account-Key-1234567890'
+    const storageKey = Object.keys(window.sessionStorage).find((key) => key.startsWith('fcd:gemini-api-key:'));
+    return storageKey && window.sessionStorage.getItem(storageKey) === 'AIzaSyE2E-New-Account-Key-1234567890'
       ? storageKey
       : null;
   });

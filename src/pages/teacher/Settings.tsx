@@ -70,7 +70,7 @@ export function TeacherSettings() {
       saveGeminiKey(profile.uid, apiKey);
       setSavedKey(apiKey);
       setKeyInput('');
-      setNotice(`${result.model} 연결을 확인했어요. 이 브라우저에만 저장했어요.`);
+      setNotice(`${result.model} 연결을 확인했어요. 창을 닫으면 지워져요.`);
     } catch (caught) {
       setKeyError(toAppError(caught));
     } finally {
@@ -267,8 +267,8 @@ export function TeacherSettings() {
               <Tag tone={savedKey ? 'teal' : 'sun'}>{savedKey ? '연결됨' : '연결 안 됨'}</Tag>
             </div>
             <p className="tiny muted">
-              사건 초안 생성과 AI 품질 검사에 내 Gemini API 키를 사용해요. 키는 이 브라우저에만 저장되고
-              서버에 보관되지 않습니다.
+              사건 초안 생성과 AI 품질 검사에 내 Gemini API 키를 사용해요. 키는 현재 창에만 보관되고
+              창을 닫으면 지워지며, 서버에 보관되지 않습니다.
             </p>
             <p className="tiny muted ai-key-account-note">
               이 키는 교사 계정을 여는 열쇠이기도 해요. 다른 사람과 공유하지 말고, 같은 키를 다시 입력하면 같은 학급을 이어갈 수 있어요.
@@ -279,7 +279,7 @@ export function TeacherSettings() {
                   <span className="avatar-chip"><Icon name="key" width={18} height={18} /></span>
                   <div>
                     <strong className="mono">{maskGeminiKey(savedKey)}</strong>
-                    <p className="tiny muted">{GEMINI_MODEL_LABEL} · 이 브라우저에만 저장됨</p>
+                    <p className="tiny muted">{GEMINI_MODEL_LABEL} · 창을 닫으면 지워짐</p>
                   </div>
                 </div>
                 <div className="ai-key-actions">
@@ -397,7 +397,7 @@ export function TeacherSettings() {
               <li><Icon name="check" width={18} height={18} /> 수사 기록 기본 30일 보존</li>
               <li><Icon name="check" width={18} height={18} /> AI 프롬프트에 실명을 넣지 않음</li>
               <li><Icon name="check" width={18} height={18} /> 로그에 판정 원문을 남기지 않음</li>
-              <li><Icon name="check" width={18} height={18} /> Gemini API 키는 이 브라우저에만 저장</li>
+              <li><Icon name="check" width={18} height={18} /> Gemini API 키는 창을 닫으면 자동 삭제</li>
             </ul>
             <Link to="/privacy" className="btn btn--sm btn--outline" target="_blank" rel="noreferrer">
               개인정보 안내 보기

@@ -44,7 +44,7 @@
 | Functions | `factcheck` 코드베이스, 함수 이름 `fcd*` |
 | Hosting | `teaching-lab-factcheck` / dev: `teaching-lab-factcheck-dev` |
 | Auth | 같은 프로젝트의 익명 인증(학생)·커스텀 토큰(교사 Gemini 키 계정). Google 로그인 사용 안 함 |
-| AI 키 | 교사가 로그인·설정에서 연결하는 Gemini API 키(BYOK). 브라우저에만 저장하고 서버 시크릿을 쓰지 않는다 |
+| AI 키 | 교사가 로그인·설정에서 연결하는 Gemini API 키(BYOK). 현재 창(`sessionStorage`)에만 저장하고 서버 시크릿을 쓰지 않는다 |
 
 `firebase.json`의 Firestore 대상은 `factcheck` 데이터베이스만 가리킵니다. 따라서 `firebase deploy --only firestore`를 실행해도 티칭 랩의 기본 데이터베이스 규칙은 바뀌지 않습니다.
 
@@ -161,7 +161,7 @@ docs/                구현·운영·파일럿 계획, 업데이트 내역
 - **스캔 PDF OCR:** 아직 넣지 않는다. 파일럿에서 스캔 PDF 수요가 확인되면 브라우저 OCR부터 검토한다. 지금은 텍스트가 없으면 직접 붙여넣기로 안내한다.
 - **학급 순위:** 넣지 않는다. 개인 성장과 학급 오류 유형 약점을 보여준다.
 - **AI 폴백:** 교사 Gemini 키가 없거나 실패하면 AI 사건 생성은 키 연결을 안내하고, 품질 검사는 규칙 검사로 진행합니다. 학생 제출 보고서는 항상 규칙 채점으로 끝까지 만들어진다.
-- **BYOK:** Gemini API 키는 교사 브라우저에만 저장하고 AI 요청 때마다 서버로 전달한다. 서버·Firestore에 키 원문을 저장하지 않으며, 학생 기기에서는 키를 쓸 수 없어 학생 제출은 규칙 채점으로 처리한다.
+- **BYOK:** Gemini API 키는 교사의 현재 창(`sessionStorage`)에만 저장하고 AI 요청 때마다 서버로 전달한다. 서버·Firestore에 키 원문을 저장하지 않으며, 학생 기기에서는 키를 쓸 수 없어 학생 제출은 규칙 채점으로 처리한다.
 - **교사 로그인:** Google 로그인을 제거했다. Gemini API 키를 확인한 뒤 그 키로 교사 계정을 만들고, 같은 키를 다시 입력하면 같은 학급을 이어갈 수 있다. 키 원문 대신 단방향 해시만 계정 연결에 쓴다.
 - **관리자·허용 목록 제거:** 관리자 페이지, 교사 허용 목록, Google 로그인 화면을 제거했다.
 - **운영 모니터링:** 앱 지표는 `fcAiEvents`·`fcAiUsage`·`fcClientErrors`·`fcOpsDaily`·`fcOpsWeekly`로 모은다. Cloud Monitoring 대시보드와 P1 알림은 콘솔에서 별도 설정한다. P3 fingerprint는 일일 요약에 표시한다.

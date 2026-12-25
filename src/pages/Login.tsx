@@ -141,7 +141,7 @@ export function Login() {
               <div className="row" style={{ justifyContent: 'center', gap: 8 }}>
                 <Icon name="lock" width={16} height={16} />
                 <span className="tiny muted">
-                  {GEMINI_MODEL_LABEL} · Gemini API 키는 이 브라우저에만 저장돼요.
+                  {GEMINI_MODEL_LABEL} · Gemini API 키는 창을 닫으면 지워져요.
                 </span>
               </div>
             </div>
@@ -253,7 +253,7 @@ export function Login() {
                 required
               />
               <span className="field__hint">
-                키는 이 브라우저에만 저장되고 서버에는 보관하지 않아요.
+                키는 현재 창에만 보관되고 창을 닫으면 지워져요. 서버에는 보관하지 않아요.
               </span>
             </label>
             <div className="gemini-key-verify">

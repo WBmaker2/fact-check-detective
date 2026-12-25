@@ -10,19 +10,29 @@ function storageKey(uid: string): string {
 export function loadGeminiKey(uid: string | undefined | null): string {
   if (!uid || typeof window === 'undefined') return '';
   try {
-    return window.localStorage.getItem(storageKey(uid))?.trim() ?? '';
+    const key = storageKey(uid);
+    const sessionKey = window.sessionStorage.getItem(key);
+    const legacyKey = window.localStorage.getItem(key);
+    if (legacyKey !== null) {
+      // 예전 버전이 계속 남겨 둔 키는 현재 창으로 옮기고 지운다.
+      if (!sessionKey) window.sessionStorage.setItem(key, legacyKey);
+      window.localStorage.removeItem(key);
+    }
+    return (sessionKey || legacyKey || '').trim();
   } catch {
     return '';
   }
 }
 
 export function saveGeminiKey(uid: string, apiKey: string): void {
-  window.localStorage.setItem(storageKey(uid), apiKey.trim());
+  window.localStorage.removeItem(storageKey(uid));
+  window.sessionStorage.setItem(storageKey(uid), apiKey.trim());
 }
 
 export function clearGeminiKey(uid: string): void {
   try {
     window.localStorage.removeItem(storageKey(uid));
+    window.sessionStorage.removeItem(storageKey(uid));
   } catch {
     // 저장소 접근이 막힌 브라우저에서는 지울 것이 없다.
   }
