@@ -27,7 +27,7 @@
 
 ## 2026-12-02
 
-- `ketarou85@gmail.com`을 최고 관리자(마스터) 계정으로 등록했습니다. 이 Google 계정으로 로그인하면 관리자 화면이 열립니다.
+- `<관리자 이메일>`을 최고 관리자(마스터) 계정으로 등록했습니다. 이 Google 계정으로 로그인하면 관리자 화면이 열립니다.
 - 관리자 화면에 **교사 계정 관리** 페이지를 추가했습니다. 관리자로 로그인하면 이 화면이 먼저 열리고, 상단 메뉴에서 교사 관리와 운영 상태를 오갈 수 있습니다.
 - 교사 Google 계정을 이메일·메모와 함께 등록하고, 이메일·메모·사용 상태를 수정하거나 삭제할 수 있습니다. 등록된 교사는 바로 Google 로그인으로 선생님 화면을 사용할 수 있습니다.
 - 교사 계정을 사용 중지하거나 삭제하면 해당 교사의 화면 접근도 함께 막힙니다. 기존 학급·사건·학생 수사 기록은 삭제되지 않습니다.
@@ -135,7 +135,7 @@
   - 운영: https://teaching-lab-factcheck.web.app/
 - Cloud Monitoring에 `FactCheck Ops` 대시보드를 만들고 Cloud Functions·Firestore·App Check·Hosting 차트를 넣었습니다.
 - P1 알림 정책 3개를 만들었습니다: Functions 5xx 비율, Hosting 업타임, App Check INVALID 비율.
-- `FactCheck Ops Email` 알림 채널(ketarou85@gmail.com)과 `FactCheck Hosting prod` 업타임 체크를 연결했습니다.
+- `FactCheck Ops Email` 알림 채널(<관리자 이메일>)과 `FactCheck Hosting prod` 업타임 체크를 연결했습니다.
 - 실제 P1 알림 발화·이메일 수신 테스트는 아직 하지 않았습니다. 다음 운영 점검 때 한 번 확인해야 합니다.
 - 다음 작업은 학급 파일럿 준비와 실제 P1 알림 테스트입니다.
 - 다음 구현 단계 추천 문서를 `docs/NEXT-STEPS.md`로 정리하고 README에서 연결했습니다. 전역 Plan 디렉터리에 임시로 있던 같은 문서는 프로젝트로 옮긴 뒤 삭제했습니다.

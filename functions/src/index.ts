@@ -1,3 +1,4 @@
+import './shared/projectSettings'; // 다른 모듈이 환경 변수를 읽기 전에 먼저 실행해야 한다
 import { fcdJoinClass } from './classroom/join';
 import { fcdClassroomCreate } from './classroom/create';
 import { fcdClassroomUpdate } from './classroom/update';

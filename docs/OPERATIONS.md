@@ -66,7 +66,7 @@ npm run ops:report -- --project teaching-lab-wbmaker2 --days 7
 | P1 Hosting 업타임 | `projects/teaching-lab-wbmaker2/alertPolicies/15966073588705755265` | `FactCheck Hosting prod` 업타임 실패 5분 |
 | P1 App Check | `projects/teaching-lab-wbmaker2/alertPolicies/15966073588705759036` | 15분 INVALID 비율 > 20% |
 | 업타임 체크 | `FactCheck Hosting prod` (`factcheck-hosting-prod-7oVp3AeDwAw`) | 5분 간격, 3개 리전 |
-| 알림 채널 | `FactCheck Ops Email` → `ketarou85@gmail.com` | 세 P1 정책에 연결됨 |
+| 알림 채널 | `FactCheck Ops Email` → `<관리자 이메일>` | 세 P1 정책에 연결됨 |
 | 설정 원본 | `ops/cloud-monitoring/dashboard.json`, `ops/cloud-monitoring/policies/*.json` | 재적용·검토용 |
 
 - Firebase Hosting은 Cloud Monitoring에 5xx 비율 지표를 제공하지 않습니다. 그래서 계획의 “Hosting 5xx 2%” 대신 **운영 URL 업타임 체크**를 P1로 두었습니다. 대시보드의 Hosting 차트는 제공되는 전송량·저장공간 지표입니다.
@@ -149,7 +149,7 @@ Cloud Logging → Logs-based alerts에서 `jsonPayload.code="OPS_ALERT"` 조건�
 ### 3.4 Slack 웹훅
 
 1. Slack에서 Incoming Webhook을 만들고 URL을 복사합니다.
-2. `functions/.env.<project_id>`에 아래 값을 추가합니다. 이 파일은 저장소에 커밋하지 마세요.
+2. `functions/.env`에 아래 값을 추가합니다. 이 파일은 저장소에 커밋하지 마세요.
    ```bash
    OPS_SLACK_WEBHOOK_URL=https://hooks.slack.com/services/...
    ```

@@ -8,19 +8,22 @@ import {
   ReCaptchaEnterpriseProvider,
   type AppCheck,
 } from 'firebase/app-check';
+import webConfig from '../../shared/firebaseWebConfig.json';
 
+// 공개용 웹 설정이다. 비밀이 아니며 접근 제한은 Firestore 규칙과 App Check가 맡는다.
+// production 빌드는 운영, e2e는 가짜 설정, 나머지는 dev 프로젝트를 쓴다.
+const MODE = import.meta.env.MODE;
+const defaults: Partial<typeof webConfig.dev> =
+  MODE === 'production' ? webConfig.prod : MODE === 'e2e' ? webConfig.e2e : webConfig.dev;
+const env = import.meta.env;
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  apiKey: env.VITE_FIREBASE_API_KEY || defaults.apiKey,
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || defaults.authDomain,
+  projectId: env.VITE_FIREBASE_PROJECT_ID || defaults.projectId,
+  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || defaults.storageBucket,
+  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || defaults.messagingSenderId,
+  appId: env.VITE_FIREBASE_APP_ID || defaults.appId,
 };
-
-if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
-  throw new Error('Firebase 웹 설정이 없습니다. .env 파일을 확인해 주세요.');
-}
 
 export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
@@ -28,9 +31,9 @@ const globalFlags = globalThis as typeof globalThis & {
   __fcdEmulatorsConnected__?: boolean;
   __fcdAppCheckInitialized__?: boolean;
 };
-const useEmulators = import.meta.env.VITE_USE_EMULATORS === '1';
-const recaptchaSiteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
-const databaseId = import.meta.env.VITE_FIRESTORE_DATABASE_ID || 'factcheck';
+const useEmulators = (env.VITE_USE_EMULATORS ?? (MODE === 'e2e' ? '1' : '0')) === '1';
+const recaptchaSiteKey = env.VITE_RECAPTCHA_SITE_KEY || defaults.recaptchaSiteKey;
+const databaseId = env.VITE_FIRESTORE_DATABASE_ID || 'factcheck';
 
 let appCheckInstance: AppCheck | null = null;
 if (recaptchaSiteKey && !useEmulators && !globalFlags.__fcdAppCheckInitialized__) {

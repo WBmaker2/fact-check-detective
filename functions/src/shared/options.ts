@@ -1,3 +1,5 @@
+import './projectSettings';
+
 export const REGION = 'asia-northeast3';
 
 const IS_EMULATOR = process.env.FUNCTIONS_EMULATOR === 'true';
